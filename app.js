@@ -199,6 +199,7 @@
         h += '<div class="card" style="margin:8px 0"><div class="row sp"><div><h3>' + esc(e.name) + '</h3><div class="dim">' +
           it.sets.length + ' x ' + s.r + ' · ' + load + ' · rest ' + it.rest + 's</div><div class="dim">' + esc(it.note) + '</div></div></div>' +
           '<div class="row" style="margin-top:8px"><button class="small" data-a="swap" data-i="' + i + '">Swap</button>' +
+          '<button class="small ghost" data-a="info" data-v="' + e.id + '">ⓘ Form</button>' +
           '<button class="small ghost" data-a="drop" data-i="' + i + '">Remove</button></div></div>';
       });
       h += '<div class="row"><button class="pri" style="flex:2" data-a="start">Start workout</button><button style="flex:1" data-a="gen">Reshuffle</button></div>';
@@ -218,7 +219,7 @@
     w.items.forEach(function (it, i) {
       var e = BY[it.exId], sug = suggestion(it), wu = warmupsAllowed(it), n = 0;
       var empty = it.sets.some(function (s) { return !s.done && !s.warm && !(s.w > 0); });
-      h += '<div class="card"><div class="row sp"><h3>' + esc(e.name) + '</h3><button class="small ghost" data-a="exMenu" data-i="' + i + '">⋯</button></div>' +
+      h += '<div class="card"><div class="row sp"><h3>' + esc(e.name) + '</h3><div class="row"><button class="small ghost" data-a="info" data-v="' + e.id + '">ⓘ Form</button><button class="small ghost" data-a="exMenu" data-i="' + i + '">⋯</button></div></div>' +
         '<div class="dim">' + esc(it.note || '') + '</div>';
       if (sug && empty) h += '<div class="row" style="margin:6px 0"><span class="acc">Suggested start: ' + fmt(sug) + ' lb' + (LH.perHand(e) ? ' each hand' : '') + '</span><button class="small pri" data-a="fill" data-i="' + i + '">Fill</button></div>';
       if (wu.length) h += '<div style="margin:6px 0"><button class="small" data-a="warm" data-i="' + i + '">Warm-ups (' + wu.length + ')</button></div>';
@@ -349,6 +350,18 @@
     sheet(html);
   }
 
+  function demoUrl(name) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent('how to ' + name + ' proper form #shorts'); }
+  function infoSheet(id) {
+    var e = BY[id], c = (window.LH_CUES || {})[e.name];
+    var h = '<h2>' + esc(e.name) + '</h2><div class="dim">' + esc(e.muscle) + (e.secondary ? ' · also ' + esc(e.secondary.split(',').join(', ')) : '') + '</div>';
+    if (c) h += '<div class="card" style="margin-top:10px"><div><b>Setup:</b> ' + esc(c.setup) + '</div>' +
+      c.cues.map(function (x, k) { return '<div style="margin-top:4px">' + (k + 1) + '. ' + esc(x) + '</div>'; }).join('') +
+      '<div style="margin-top:8px;color:var(--bad)"><b>Avoid:</b> ' + esc(c.mistake) + '</div></div>';
+    h += '<a class="btn pri" style="display:block;text-align:center;text-decoration:none;margin:10px 0;color:#111;font-weight:700" href="' + demoUrl(e.name) + '" target="_blank" rel="noopener">▶ Watch demo videos</a>' +
+      '<div class="dim">Opens YouTube. Not medical advice; sharp pain means stop.</div><button class="wide ghost" style="margin-top:10px" data-a="close">Close</button>';
+    sheet(h);
+  }
+
   // ---------- backup ----------
   function exportBackup() {
     var data = JSON.stringify({ app: 'lifthub-web', version: 1, exported: new Date().toISOString(), data: S }, null, 1);
@@ -409,6 +422,7 @@
         if (S.plan) makePlan(1);
         save(); closeSheet(); toast('Profile saved'); render(); break;
       case 'close': closeSheet(); break;
+      case 'info': infoSheet(+v); break;
       case 'check':
         var s = it.sets[j];
         if (!s.done) {
