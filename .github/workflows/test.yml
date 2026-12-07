@@ -2,7 +2,7 @@ name: Web checks
 on:
   pull_request:
   push:
-    branches: [feat/smart-progression]
+    branches: [feat/smart-progression, feat/hero-parity]
 permissions:
   contents: read
 jobs:
@@ -18,5 +18,9 @@ jobs:
         run: node test/logic.test.js
       - name: Smart progression and planner integration
         run: node test/progression.test.js
+      - name: Hero rules and wiring
+        run: TZ=America/New_York node test/hero.test.js && TZ=UTC node test/hero.test.js
+      - name: Real-browser Hero and logger integration
+        run: node test/hero-browser.test.js
       - name: JavaScript syntax
-        run: node --check progression.js && node --check app.js && node --check logic.js && node --check sw.js
+        run: node --check progression.js && node --check app.js && node --check logic.js && node --check sw.js && node --check hero-engine.js && node --check hero-ui.js

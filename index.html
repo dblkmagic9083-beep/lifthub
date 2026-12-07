@@ -13,24 +13,30 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="hero.css">
 </head>
 <body>
 <header id="top"></header>
 <main id="view"></main>
+<main id="hero-view" hidden aria-labelledby="hero-title"></main>
 <div id="rest" hidden></div>
 <div id="pr" hidden data-a="prClose"></div>
-<nav id="tabs">
+<nav id="tabs" aria-label="Main navigation">
   <button data-tab="today">Today</button>
   <button data-tab="history">History</button>
   <button data-tab="records">Progress</button>
+  <button id="hero-tab" data-hero="open" aria-controls="hero-view">Hero</button>
   <button data-tab="settings">Settings</button>
 </nav>
 <div id="sheet" hidden></div>
+<button type="button" id="hero-reward" data-hero="dismiss" role="status" aria-live="polite" hidden></button>
 <script src="seed.js"></script>
 <script src="cues.js"></script>
 <script src="programs.js"></script>
 <script src="logic.js"></script>
 <script src="progression.js"></script>
+<script src="hero-engine.js"></script>
 <script src="app.js"></script>
+<script src="hero-ui.js"></script>
 </body>
 </html>

@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Hero integration checks</title>
+<body><pre id="result" data-status="running">Starting</pre><iframe id="app" title="Application under test" width="390" height="844"></iframe>
+<script src="../seed.js"></script>
+<script>
+(async function () {
+  'use strict';
+  var result = document.getElementById('result'), frame = document.getElementById('app'), checks = [];
+  function check(value, name) { if (!value) throw new Error(name); checks.push('PASS: ' + name); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function until(fn, name) { for (var i = 0; i < 100; i++) { if (fn()) return; await sleep(30); } throw new Error(name); }
+  if (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost') {
+    result.dataset.status = 'blocked'; result.textContent = 'Tests only run on a dedicated localhost origin. No user data was touched.'; return;
+  }
+  var original = localStorage.getItem('lifthub.v1'), pref = localStorage.getItem('lifthub.hero.rankStyle');
+  try {
+    var now = Date.now(), day = 86400000, ex = LH_SEED.exercises;
+    var bench = ex.find(function (e) { return e.name === 'Barbell Bench Press'; });
+    var squat = ex.find(function (e) { return e.name === 'Barbell Back Squat'; });
+    check(bench && squat, 'actual exercise library loaded');
+    function w(id, start, eid, weight) { return { id: id, start: start, end: start + 3600000, items: [{ exId: eid, rest: 90,
+      sets: [{ w: weight, r: 5, rpe: 8, done: true }, { w: weight, r: 5, done: false }, { w: 45, r: 10, done: true, warm: true }] }] }; }
+    var active = w(3, now - 1800000, bench.id, 105); active.end = null;
+    localStorage.setItem('lifthub.v1', JSON.stringify({ settings: { name: '<img src=x onerror=alert(1)>', goal: 'HYPERTROPHY' },
+      workouts: [w(1, now - 2 * day, bench.id, 100), w(2, now - day, squat.id, 135)], active: active }));
+    localStorage.removeItem('lifthub.hero.rankStyle');
+    await new Promise(function (resolve) { frame.onload = resolve; frame.src = '../index.html'; });
+    var win = frame.contentWindow, doc = frame.contentDocument;
+    await until(function () { return win.LHHero && doc.querySelector('#top .sub') && doc.querySelector('[data-a="finish"]'); }, 'real logger loaded');
+    var before = localStorage.getItem('lifthub.v1');
+    check(win.LH.smartProgressionVersion === 1, 'smart progression remains installed');
+    doc.getElementById('hero-tab').click();
+    check(!doc.getElementById('hero-view').hidden && doc.getElementById('view').hidden, 'Hero navigation opens separate screen');
+    check(doc.querySelectorAll('.hero-stats > div').length === 5, 'five attributes rendered');
+    check(doc.querySelectorAll('.hero-evolution button').length === 6, 'six gear stages rendered');
+    check(doc.querySelectorAll('.hero-quest').length === 3, 'three supported weekly quests rendered');
+    check(doc.querySelectorAll('.hero-badge').length === 12, 'achievement collection rendered');
+    check(doc.querySelector('#hero-name').textContent === '<img src=x onerror=alert(1)>' && !doc.querySelector('#hero-name img'), 'profile text is escaped');
+    doc.querySelector('[data-stage="5"]').click();
+    check(doc.querySelector('.hero-stage-label').textContent.includes('PREVIEW'), 'locked gear is preview-only');
+    check(localStorage.getItem('lifthub.v1') === before, 'preview does not change workout data');
+    doc.querySelector('[data-style="fantasy"]').click();
+    check(localStorage.getItem('lifthub.hero.rankStyle') === 'fantasy', 'cosmetic rank preference persists');
+    check(localStorage.getItem('lifthub.v1') === before, 'rank preference does not overwrite logger state');
+    doc.querySelector('#tabs [data-tab="today"]').click();
+    check(doc.getElementById('hero-view').hidden && !doc.getElementById('view').hidden, 'return to logger works');
+    check(doc.querySelector('input[data-set="w"]').value === '105', 'active set survives Hero navigation');
+    win.confirm = function () { return true; };
+    doc.querySelector('[data-a="finish"]').click();
+    await until(function () { return JSON.parse(localStorage.getItem('lifthub.v1')).workouts.length === 3; }, 'workout saved');
+    await until(function () { return !doc.getElementById('hero-reward').hidden; }, 'workout reward announced');
+    check(doc.getElementById('hero-reward').textContent.includes('Workout saved.'), 'finish reward uses real saved workout');
+    var saved = JSON.parse(localStorage.getItem('lifthub.v1'));
+    check(saved.active === null, 'original finish behavior preserved');
+    var h = win.LHHero.compute(saved, win.LH_SEED.exercises, Date.now(), 'fantasy');
+    check(h.workoutCount === 3 && h.parts.find(function (p) { return p.name === 'Chest'; }).sets === 2, 'warm-ups and unchecked sets excluded after finish');
+    check(doc.querySelector('#top .sub').textContent.includes('Lv ' + h.level + ' ' + h.rank), 'header and Hero rank agree');
+    doc.getElementById('hero-reward').click();
+    doc.querySelector('#tabs [data-tab="records"]').click();
+    check(doc.getElementById('view').textContent.includes('Hard sets this week'), 'original Progress screen preserved');
+    doc.querySelector('#tabs [data-tab="history"]').click();
+    check(doc.querySelectorAll('[data-a="openW"]').length === 3, 'original History screen preserved');
+    doc.querySelector('#tabs [data-tab="settings"]').click();
+    var input = doc.getElementById('importFile'), transfer = new win.DataTransfer();
+    transfer.items.add(new win.File([JSON.stringify({ app: 'lifthub-web', version: 1, data: JSON.parse(before) })], 'test-backup.json', { type: 'application/json' }));
+    input.files = transfer.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await until(function () { return JSON.parse(localStorage.getItem('lifthub.v1')).workouts.length === 2; }, 'actual backup restore completed');
+    doc.getElementById('hero-tab').click();
+    check(win.LHHero.compute(JSON.parse(localStorage.getItem('lifthub.v1')), win.LH_SEED.exercises, Date.now(), 'fantasy').workoutCount === 2, 'Hero recalculates after existing backup restore');
+    check(doc.getElementById('hero-reward').hidden, 'backup restore does not create a fake workout reward');
+    check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth + 1, '390px screen has no horizontal overflow');
+    result.dataset.status = 'passed'; result.textContent = checks.join('\n') + '\n' + checks.length + ' browser checks passed';
+  } catch (e) {
+    result.dataset.status = 'failed'; result.textContent = checks.join('\n') + '\nFAIL: ' + e.message;
+  } finally {
+    frame.remove();
+    if (original === null) localStorage.removeItem('lifthub.v1'); else localStorage.setItem('lifthub.v1', original);
+    if (pref === null) localStorage.removeItem('lifthub.hero.rankStyle'); else localStorage.setItem('lifthub.hero.rankStyle', pref);
+  }
+})();
+</script></body></html>

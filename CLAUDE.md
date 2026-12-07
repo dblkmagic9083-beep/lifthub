@@ -1,34 +1,27 @@
-# Lift Hub web: development notes
+# Lift Hub web contributor notes
+Read HANDOFF.md before changing this branch. GitHub is the source of truth.
 
-## Status (2026-12-07)
-
-Main baseline is web 2.2. The feat/smart-progression branch adds the first conservative progression upgrade.
-This branch is not deployed or a new released version. Settings still displays baseline 2.2;
-the service-worker cache has a distinct smart-progression suffix to avoid stale scripts when deployed for testing.
-Before release, update the displayed version consistently.
-
-Read SMART_PROGRESSION.md for scope, policy and limitations. The Android companion implements the same rules.
-Locally verified: 19 JavaScript policy tests; 4,000 matching Kotlin/JavaScript decisions. Full real-planner tests run separately in CI.
-Consult actual PR checks for pass/fail. Browser/device verification remains pending.
-
-## Structure
-
-Plain HTML/JavaScript with local browser storage and a service worker. No new packages, services or accounts.
-index.html loads logic.js, then progression.js, then app.js. progression.js explicitly adapts all public planner entry points.
-Keep the corresponding Android policy and the web policy in agreement.
-
-## Commands
-
-- node test/logic.test.js
-- node test/progression.test.js
-- node --check progression.js
-
-The --pure flag on progression.test.js runs policy tests only; it is not a substitute for the full command.
+## Status
+feat/hero-parity adds the Android-style Hero experience on top of the pending smart-progression branch. Not released or device-tested. See the Hero PR and GitHub Actions for current verification.
 
 ## Rules
+- Features should match Android companion WorkoutLog where the platform supports them.
+- Weights in lb; no first-weight guesses without a complete lifter profile.
+- Completed working sets only for XP, PRs and progression. Warm-ups and active sessions do not count.
+- No destructive storage fixes. Preserve routines, history, backups and current workouts.
+- No third-party runtime library or network service added by Hero.
+- Hero must not prescribe training, add workouts, or award points for merely clicking.
+- Recovery and attribute numbers are game estimates, not health measurements.
+- main is the live GitHub Pages branch. This feature branch is not live.
 
-Weights in pounds. No first-weight guessing without a lifter profile. Only checked working sets count; warm-ups stay excluded.
-Preserve stored history, routine targets and backup compatibility. Never clear browser storage to fix an update.
-Bump service-worker cache when changing shipped scripts and include every new runtime file.
-Default 5/10 lb steps are not a verified gym inventory. The 10% automatic-increase cap is a software policy, not a medical guarantee.
-User-configurable inventory/steps, readiness, plateaus and adaptive deloads are not implemented by this change.
+## Files
+- logic.js: original pure training logic. progression.js adapts public planner methods.
+- app.js: existing logger/UI/storage owner. Hero does not replace its in-memory state.
+- hero-engine.js: pure RPG calculation and public XP/rank display hooks; before app.js.
+- hero-ui.js: separate read-only Hero screen; after app.js. Cosmetic theme has its own storage key.
+- hero.css: scoped styling; no remote art or fonts.
+- index.html / sw.js: script order, navigation and offline cache.
+- test/hero.test.js: deterministic rules and wiring; run in America/New_York and UTC.
+- test/hero-browser.test.js + hero-browser.html: real app navigation, finish, restore, escaped text and narrow layout.
+
+Keep verification exact: unit test, browser test and real-device test are different. Keep this Status and HANDOFF.md current when releasing.
