@@ -1,0 +1,77 @@
+name: Repair verification (no deployment)
+on:
+  push:
+    branches: [fix/audit-integrity-2026-12-07]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: web-audit-repair
+  cancel-in-progress: false
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/audit-integrity-2026-12-07
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Materialize reviewed repairs on fix branch only
+        run: |
+          test "${GITHUB_REF}" = 'refs/heads/fix/audit-integrity-2026-12-07'
+          if [ ! -f AUDIT_REPAIRS.md ]; then python3 .github/scripts/apply_integrity.py; fi
+          if ! git diff --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add app.js logic.js index.html sw.js test/feature-audit.js CLAUDE.md AUDIT_REPAIRS.md
+            git commit -m 'Apply audited integrity repairs to application code'
+            git push origin HEAD:refs/heads/fix/audit-integrity-2026-12-07
+          fi
+          git rev-parse HEAD > repair-source-sha.txt
+      - name: Existing regression tests
+        id: regression
+        run: node test/logic.test.js && node test/progression.test.js
+      - name: Audit regression cases
+        id: policy
+        if: always()
+        run: TZ=America/New_York node test/feature-audit.js
+      - name: Real browser flows
+        id: browser
+        if: always()
+        run: node test/feature-audit-browser.js
+      - name: Syntax
+        if: always()
+        run: node --check integrity.js && node --check app.js && node --check logic.js && node --check sw.js
+      - name: Report exact results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGRESSION: ${{ steps.regression.outcome }}
+          POLICY: ${{ steps.policy.outcome }}
+          BROWSER: ${{ steps.browser.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          sha=Path('repair-source-sha.txt').read_text().strip() if Path('repair-source-sha.txt').exists() else 'Not materialized'
+          report=['## Repair verification','Source: `'+sha+'`. No deployment.','Existing regression: '+os.environ['REGRESSION'],'Policy: '+os.environ['POLICY'],'Browser: '+os.environ['BROWSER']]
+          for name in ['feature-audit-results.json','feature-audit-browser-results.json']:
+              if Path(name).exists():
+                  rows=json.loads(Path(name).read_text());report += ['\n### '+name, str(sum(r['status']=='PASS' for r in rows))+' / '+str(len(rows))+' passed']
+                  report += ['- '+r['status']+': '+r['name']+(' | '+r.get('detail','') if r.get('detail') else '') for r in rows]
+          Path('repair-report.md').write_text('\n\n'.join(report))
+          PY
+          gh pr comment 10 --body-file repair-report.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-repair-evidence
+          path: |
+            feature-audit-results.json
+            feature-audit-browser-results.json
+            feature-audit-browser-dom.html
+            repair-report.md
+          retention-days: 7
