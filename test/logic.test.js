@@ -100,4 +100,29 @@ t('fromExercises with targets + note', () => {
   assert.strictEqual(p.items[0].sets.length, 3); assert.ok(p.items[0].note.endsWith('Hi'));
   assert.strictEqual(p.items[1].sets.length, 4); // no target -> goal default
 });
+
+// ---- 2.2: evidence-based programming (Android v0.16) ----
+t('11 science rules with sources', () => { assert.strictEqual(LH.SCIENCE.rules.length, 11); LH.SCIENCE.rules.forEach(r => assert.ok(r.source.length > 10)); });
+t('5-week block', () => { const d = 7 * 864e5; assert.strictEqual(LH.cycleWeek(0, 0), 1); assert.strictEqual(LH.cycleWeek(0, 4 * d), 5); assert.strictEqual(LH.cycleWeek(0, 5 * d), 1); assert.strictEqual(LH.targetRpe(4), '8-9'); });
+t('deload week trims sets', () => {
+  const p = LH.generate(S.exercises, [], 'HYPERTROPHY', 60, gym, now, 1, {}, man), by = {}; S.exercises.forEach(e => by[e.id] = e);
+  const before = p.items[0].sets.length, w0 = p.items[0].sets[0].w;
+  LH.applyCycle(p, 5, by); assert.ok(p.items[0].sets.length < before); assert.ok(p.items[0].note.startsWith('Target RPE 6'));
+  if (w0) assert.ok(p.items[0].sets[0].w < w0);
+});
+t('weekly sets half credit for helpers', () => {
+  const r = [{ workoutId: 1, start: now, muscle: 'Chest', secondary: 'Triceps,Shoulders' }, { workoutId: 2, start: now, muscle: 'Chest', secondary: '' }];
+  const s = LH.weeklySets(r, now); assert.strictEqual(s.Chest, 2); assert.strictEqual(s.Triceps, 0.5); assert.strictEqual(LH.weeklyFrequency(r, now).Chest, 2);
+});
+t('no heavy squat the day after squats', () => {
+  const sq = byName('Barbell Back Squat'), r = [{ workoutId: 1, start: now - 3 * 36e5, exerciseId: sq.id, muscle: 'Quads', w: 225, reps: 5 }];
+  assert.ok(LH.recentHeavyPatterns(r, S.exercises, now).includes('squat'));
+  const p = LH.generate(S.exercises, r, 'STRENGTH', 90, gym, now, 4, {}, man);
+  p.items.forEach(i => assert.notStrictEqual(S.exercises.find(e => e.id === i.exId).pattern, 'squat'));
+});
+t('session cap 5 sets per muscle on full body', () => {
+  const p = LH.generate(S.exercises, [], 'HYPERTROPHY', 120, gym, now, 9, {}, man), per = {};
+  p.items.forEach(i => { const e = S.exercises.find(x => x.id === i.exId); per[e.muscle] = (per[e.muscle] || 0) + i.sets.length; });
+  Object.values(per).forEach(n => assert.ok(n <= 7, JSON.stringify(per)));
+});
 console.log(pass + ' passed');

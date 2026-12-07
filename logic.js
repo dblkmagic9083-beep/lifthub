@@ -300,6 +300,14 @@
   function generate(all, records, goal, minutes, a, now, seed, swapOuts, lifter, sday, dayIndex) {
     swapOuts = swapOuts || {};
     var rec = recovery(records, now), done = {};
+    // Evidence-based steering (SCIENCE.rules): weekly sets, 2x frequency, joint spacing, per-session cap.
+    var wkSets = weeklySets(records, now), wkFreq = weeklyFrequency(records, now);
+    var blocked = recentHeavyPatterns(records, all, now);
+    var cap = !sday || sday.muscles.length >= 7 ? SCIENCE.SESSION_CAP : SCIENCE.SESSION_CAP_SPLIT, sess = {};
+    function volumeBonus(e) { return ((wkSets[e.muscle] || 0) < SCIENCE.SETS_MIN ? 20 : 0) + ((wkFreq[e.muscle] || 0) < SCIENCE.FREQ ? 15 : 0); }
+    function allowed(e) { return (wkSets[e.muscle] || 0) < SCIENCE.SETS_MAX && blocked.indexOf(e.pattern) < 0; }
+    function fitsSession(e) { var h = sess[e.muscle] || 0; return h === 0 || h + setsFor(goal, e.compound) <= cap; }
+    function take(e) { sess[e.muscle] = (sess[e.muscle] || 0) + setsFor(goal, e.compound); }
     records.forEach(function (r) { done[r.exerciseId] = true; });
     var styles = stylesFor(goal);
     var pool = all.filter(function (e) {
@@ -309,7 +317,7 @@
     var rand = rng(seed == null ? now : seed), jitter = {};
     pool.forEach(function (e) { jitter[e.id] = Math.floor(rand() * 15); });
     function fresh(e) { return rec[e.muscle] == null ? 100 : rec[e.muscle]; }
-    function score(e) { return fresh(e) + (e.favorite ? 15 : 0) + (done[e.id] ? 5 : 0) + jitter[e.id] - Math.min(40, (swapOuts[e.id] || 0) * 10); }
+    function score(e) { return fresh(e) + volumeBonus(e) + (e.favorite ? 15 : 0) + (done[e.id] ? 5 : 0) + jitter[e.id] - Math.min(40, (swapOuts[e.id] || 0) * 10); }
     function best(list, extra) {
       var b = null, bs = -1e9;
       list.forEach(function (e) { var v = score(e) + (extra ? extra(e) : 0); if (v > bs) { bs = v; b = e; } });
@@ -320,38 +328,38 @@
     function has(e) { return chosen.indexOf(e) >= 0; }
     if (!sday) {
       var maxC = goal === 'CONDITIONING' ? 5 : 2, stop = false;
-      pool.filter(function (e) { return e.compound && fresh(e) >= minC; }).sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {
+      pool.filter(function (e) { return e.compound && fresh(e) >= minC && allowed(e); }).sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {
         if (stop || chosen.length >= maxC) return;
         if (chosen.some(function (c) { return c.pattern === e.pattern || c.muscle === e.muscle; })) return;
         var m = minutesFor(goal, true);
         if (chosen.length && mins + m > minutes) { stop = true; return; }
-        chosen.push(e); mins += m;
+        chosen.push(e); mins += m; take(e);
       });
     } else {
-      var comps = pool.filter(function (e) { return e.compound && fresh(e) >= minC; }), full = false;
+      var comps = pool.filter(function (e) { return e.compound && fresh(e) >= minC && allowed(e); }), full = false;
       sday.slots.forEach(function (slot) {
         if (full) return;
         var e = best(comps.filter(function (x) { return !has(x) && slot.indexOf(x.pattern) >= 0 && !chosen.some(function (c) { return c.pattern === x.pattern; }); }));
         if (!e) return;
         var m = minutesFor(goal, true);
         if (chosen.length && mins + m > minutes) { full = true; return; }
-        chosen.push(e); mins += m;
+        chosen.push(e); mins += m; take(e);
       });
       while (!full && chosen.length < sday.slots.length) {
         var f = best(comps.filter(function (x) { return !has(x) && !chosen.some(function (c) { return c.pattern === x.pattern || c.muscle === x.muscle; }); }));
         if (!f) break;
         var m2 = minutesFor(goal, true);
         if (chosen.length && mins + m2 > minutes) break;
-        chosen.push(f); mins += m2;
+        chosen.push(f); mins += m2; take(f);
       }
     }
-    var cand = pool.filter(function (e) { return !has(e) && fresh(e) >= minA; });
+    var cand = pool.filter(function (e) { return !has(e) && fresh(e) >= minA && allowed(e); });
     while (chosen.length < 8) {
       var covered = chosen.map(function (c) { return c.muscle; });
-      var e2 = best(cand.filter(function (c) { return !chosen.some(function (x) { return x.pattern === c.pattern; }) && mins + minutesFor(goal, c.compound) <= minutes; }),
+      var e2 = best(cand.filter(function (c) { return !chosen.some(function (x) { return x.pattern === c.pattern; }) && fitsSession(c) && mins + minutesFor(goal, c.compound) <= minutes; }),
         function (c) { return sday && covered.indexOf(c.muscle) < 0 ? 25 : 0; });
       if (!e2) break;
-      chosen.push(e2); mins += minutesFor(goal, e2.compound); cand.splice(cand.indexOf(e2), 1);
+      chosen.push(e2); mins += minutesFor(goal, e2.compound); take(e2); cand.splice(cand.indexOf(e2), 1);
     }
     return {
       goal: goal, minutes: Math.round(mins), dayName: sday ? sday.name : null, splitDay: sday ? dayIndex : -1, locked: false,
@@ -412,6 +420,66 @@
   function volume(sets) { return sets.filter(function (s) { return s.done && !s.warm; }).reduce(function (a, s) { return a + (s.w || 0) * (s.r || 0); }, 0); }
   function effortLabel(rpe) { if (rpe == null) return null; return rpe <= 7 ? 'Easy' : rpe <= 8.5 ? 'Good' : 'Hard'; }
   function nextEffort(rpe) { var l = effortLabel(rpe); return l == null ? 8 : l === 'Easy' ? 8 : l === 'Good' ? 9.5 : 6.5; }
+
+  // ---- Evidence-based programming (Science.kt, Android v0.16) ----
+  var SCIENCE = {
+    SETS_MIN: 10, SETS_MAX: 20, SESSION_CAP: 5, SESSION_CAP_SPLIT: 8, FREQ: 2, BLOCK_WEEKS: 5,
+    JOINT_HEAVY: ['hinge', 'squat', 'olympic'],
+    rules: [{"title": "Train each muscle at least twice a week", "inApp": "The planner favors muscles you've hit fewer than 2 times this week.", "source": "Schoenfeld BJ, Ogborn D, Krieger JW. Effects of resistance training frequency on measures of muscle hypertrophy: a systematic review and meta-analysis. Sports Med. 2016;46(11):1689-1697."}, {"title": "Higher frequency mostly helps by spreading volume", "inApp": "Frequency is used to fit weekly sets in, not as magic on its own.", "source": "Grgic J, Schoenfeld BJ, et al. Effect of resistance training frequency on gains in muscular strength: a systematic review and meta-analysis. Sports Med. 2018;48(5):1207-1220."}, {"title": "10-20 hard sets per muscle per week", "inApp": "Hero tab tracks sets per muscle; the planner fills muscles under 10 and backs off over 20.", "source": "Schoenfeld BJ, Ogborn D, Krieger JW. Dose-response relationship between weekly resistance training volume and increases in muscle mass: a systematic review and meta-analysis. J Sports Sci. 2017;35(11):1073-1082."}, {"title": "Cap sets per muscle per session", "inApp": "No more than 5 hard sets for one muscle per full-body workout (8 on split days); the rest goes to another day.", "source": "Krieger J. Training frequency for hypertrophy: the evidence-based bible. Weightology, 2019. Ogasawara R, et al. J Appl Physiol. 2017;123(4):710-716."}, {"title": "Most sets 1-3 reps short of failure (RPE 7-9)", "inApp": "Each week of the block has a target RPE; progression only adds weight when sets stay at RPE 9 or less.", "source": "Zourdos MC, Klemp A, Dolan C, et al. Novel resistance training-specific rating of perceived exertion scale measuring repetitions in reserve. J Strength Cond Res. 2016;30(1):267-275."}, {"title": "Ramp effort over a block, then deload", "inApp": "Weeks 1-4: RPE 6-7, 7-8, 8, 8-9 (with an extra set on big lifts in weeks 3-4). Week 5: deload.", "source": "Periodization approach informed by Jeff Nippard, High Frequency Full Body Program (intermediate-advanced)."}, {"title": "Don't hammer the same joints on back-to-back days", "inApp": "If you did heavy squats, deadlifts or cleans yesterday, today's plan skips those patterns.", "source": "Str\u00f6mb\u00e4ck E, et al. Prevalence and consequences of injuries in powerlifting. Orthop J Sports Med. 2018;6(5):2325967118771016."}, {"title": "Control the lowering; tempo is flexible", "inApp": "Form cues call for a controlled 1-2 second lowering.", "source": "Schoenfeld BJ, Ogborn DI, Krieger JW. Effect of repetition duration during resistance training on muscle hypertrophy. Sports Med. 2015;45(4):577-585."}, {"title": "Use full range of motion", "inApp": "Form cues stress full range; partial reps aren't prescribed.", "source": "Bloomquist K, et al. Effect of range of motion in heavy load squatting on muscle and tendon adaptations. Eur J Appl Physiol. 2013;113(8):2133-2142."}, {"title": "Breath-holding spikes blood pressure", "inApp": "Breathing cue on lifts: in on the way down, out on the way up. Bracing hard is optional on big lifts; be careful if your blood pressure runs high.", "source": "Lepley AS, Hatzel BM. J Strength Cond Res. 2010;24(8):2179-2183. Narloch JA, Brandstater ME. Arch Phys Med Rehabil. 1995;76(5):457-462."}, {"title": "Sore is okay if full range is pain-free", "inApp": "If soreness stops a full, pain-free range, swap or remove that exercise today; the planner moves the volume later.", "source": "Training guidance informed by Jeff Nippard, High Frequency Full Body Program."}],
+    credit: "Programming approach informed by Jeff Nippard's High Frequency Full Body Program. Rules are supported by the peer-reviewed studies listed. Not medical advice.",
+    breathing: "Breathe in as you lower, out as you lift. Lower under control (1-2 seconds) through a full range."
+  };
+  /** Hard-set credit this week (Mon-Sun): full set for the main muscle, half for helpers. */
+  function weeklySets(records, now) {
+    var start = weekStart(now), out = {};
+    records.forEach(function (r) {
+      if (r.start < start || r.start > now) return;
+      out[r.muscle] = (out[r.muscle] || 0) + 1;
+      (r.secondary || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (m) { out[m] = (out[m] || 0) + 0.5; });
+    });
+    return out;
+  }
+  /** Separate workouts hitting each muscle (as main muscle) this week. */
+  function weeklyFrequency(records, now) {
+    var start = weekStart(now), w = {};
+    records.forEach(function (r) { if (r.start < start || r.start > now) return; (w[r.muscle] = w[r.muscle] || {})[r.workoutId] = 1; });
+    var out = {}; Object.keys(w).forEach(function (m) { out[m] = Object.keys(w[m]).length; }); return out;
+  }
+  /** Heavy joint patterns trained since the start of yesterday; the planner skips them today. */
+  function recentHeavyPatterns(records, all, now) {
+    var pat = {}; all.forEach(function (e) { pat[e.id] = e.pattern; });
+    var d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 1); var since = d.getTime(), out = [];
+    records.forEach(function (r) {
+      var p = pat[r.exerciseId];
+      if (r.start >= since && (r.w || 0) > 0 && SCIENCE.JOINT_HEAVY.indexOf(p) >= 0 && out.indexOf(p) < 0) out.push(p);
+    });
+    return out;
+  }
+  function cycleWeek(cycleStart, now) { return Math.floor(Math.max(0, now - cycleStart) / (7 * DAY)) % SCIENCE.BLOCK_WEEKS + 1; }
+  function cyclePhase(w) { return w <= 2 ? 'Build' : w === 3 ? 'Push' : w === 4 ? 'Peak' : 'Deload'; }
+  function targetRpe(w) { return { 1: '6-7', 2: '7-8', 3: '8', 4: '8-9', 5: '6' }[w] || '7-9'; }
+  function weekBlurb(w) {
+    return { 1: 'Build week. Keep 3-4 reps in the tank while you settle in.', 2: 'Build week. A little harder: 2-3 reps in the tank.',
+      3: 'Push week. One extra set on the big lifts, about 2 reps in the tank.', 4: 'Peak week. Hardest week of the block: 1-2 reps in the tank.' }[w] ||
+      'Deload week. Fewer sets, about 10% lighter. Recover so you can push next block.';
+  }
+  /** Adds the week's target RPE; weeks 3-4 add a set on compound lifts; week 5 is ~60% of sets at 90% weight. */
+  function applyCycle(plan, week, byId) {
+    if (!(week > 0)) return plan;
+    var rpe = 'Target RPE ' + targetRpe(week) + '. ';
+    plan.items.forEach(function (it) {
+      var e = byId[it.exId];
+      if ((week === 3 || week === 4) && e && e.compound && it.sets.length) {
+        var l = it.sets[it.sets.length - 1]; it.sets.push({ w: l.w, r: l.r }); it.note = rpe + '+1 set this week. ' + it.note;
+      } else if (week === SCIENCE.BLOCK_WEEKS) {
+        it.sets = it.sets.slice(0, Math.max(2, Math.round(it.sets.length * 0.6))).map(function (x) { return { w: x.w == null ? null : round5(x.w * 0.9), r: x.r }; });
+        it.note = rpe + 'Deload week: lighter on purpose so you recover.';
+      } else it.note = rpe + it.note;
+    });
+    if (week === SCIENCE.BLOCK_WEEKS) plan.minutes = Math.round(plan.minutes * 0.65);
+    plan.week = week;
+    return plan;
+  }
 
   // ---- Timer workouts (Intervals.kt) ----
   var TIMER = {
@@ -611,7 +679,9 @@
     timedSuitable: timedSuitable, timedPick: timedPick, timerKey: timerKey, timerBests: timerBests,
     METRICS: METRICS, RANGES: RANGES, metricsFor: metricsFor, series: series,
     prCheck: prCheck, weekStart: weekStart, weekly: weekly, restAfter: restAfter, supersetLabels: supersetLabels,
-    MEASURES: MEASURES, parseInches: parseInches
+    MEASURES: MEASURES, parseInches: parseInches,
+    SCIENCE: SCIENCE, weeklySets: weeklySets, weeklyFrequency: weeklyFrequency, recentHeavyPatterns: recentHeavyPatterns,
+    cycleWeek: cycleWeek, cyclePhase: cyclePhase, targetRpe: targetRpe, weekBlurb: weekBlurb, applyCycle: applyCycle
   };
   if (typeof module !== 'undefined') module.exports = api; else root.LH = api;
 })(this);

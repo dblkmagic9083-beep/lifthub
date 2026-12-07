@@ -15,7 +15,7 @@
   function defaults() {
     return {
       v: 1,
-      settings: { name: '', goal: 'HYPERTROPHY', minutes: 60, gear: PRESETS.Gym.slice(), dbMax: 0, kbMax: 0, bar: 45,
+      settings: { name: '', goal: 'HYPERTROPHY', minutes: 60, gear: PRESETS.Gym.slice(), dbMax: 0, kbMax: 0, bar: 45, autoDeload: true, cycleStart: 0,
         lifter: { sex: null, exp: null, heightIn: null, bw: null }, split: 'AUTO', splitDay: 0 },
       workouts: [], active: null, plan: null, swapOuts: {}, lastBackup: 0,
       notes: {}, locks: {}, measures: [], routines: []
@@ -33,6 +33,8 @@
     catch (e) { toast('Could not save: storage full or blocked'); }
   }
   load();
+  if (!S.settings.cycleStart) { S.settings.cycleStart = Date.now(); save(); }
+  function blockWeek() { return S.settings.autoDeload ? LH.cycleWeek(S.settings.cycleStart, Date.now()) : 0; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
   // ---------- helpers ----------
@@ -120,6 +122,7 @@
     } else {
       S.plan = LH.generate(EX, records(), st.goal, st.minutes, avail(), Date.now(), seed == null ? Date.now() : seed, S.swapOuts, lifter(), d, idx);
     }
+    LH.applyCycle(S.plan, blockWeek(), BY);
     save();
   }
   // ---------- routines + program templates ----------
@@ -472,6 +475,31 @@
       '</div><div style="margin-top:8px">' + line + '</div>' +
       (wk.prs.length ? '<div class="ok small" style="margin-top:4px">PRs: ' + esc(wk.prs.slice(0, 4).join(', ')) + (wk.prs.length > 4 ? ' +' + (wk.prs.length - 4) + ' more' : '') + '</div>' : '') + '</div>';
   }
+  function blockCard() {
+    var w = blockWeek(); if (!w) return '';
+    return '<div class="card' + (w === LH.SCIENCE.BLOCK_WEEKS ? ' lock' : '') + '"><div class="lbl">WEEK ' + w + ' OF ' + LH.SCIENCE.BLOCK_WEEKS + ' · ' +
+      LH.cyclePhase(w).toUpperCase() + ' · RPE ' + LH.targetRpe(w) + '</div><div>' + esc(LH.weekBlurb(w)) + '</div></div>';
+  }
+  function hardSetsCard() {
+    var recs = records(), now = Date.now(), sets = LH.weeklySets(recs, now), freq = LH.weeklyFrequency(recs, now), SC = LH.SCIENCE;
+    return '<div class="card"><h2>Hard sets this week</h2><div class="dim">Target ' + SC.SETS_MIN + '-' + SC.SETS_MAX + ' per muscle, each muscle ' + SC.FREQ + 'x.</div><div style="margin-top:8px">' +
+      LH.MUSCLES.map(function (m) {
+        var x = sets[m] || 0, f = freq[m] || 0;
+        var st = x >= SC.SETS_MAX ? 'max' : x >= SC.SETS_MIN ? 'on target' : fmt(SC.SETS_MIN - x) + ' to go';
+        var col = x >= SC.SETS_MAX ? 'var(--bad)' : x >= SC.SETS_MIN ? 'var(--ok)' : 'var(--acc)';
+        return '<div style="margin:6px 0"><div class="row sp small"><span>' + m + '</span><span class="dim">' + fmt(x) + ' · ' + f + 'x · ' + st + '</span></div>' +
+          '<div class="bar"><i style="width:' + Math.min(100, 100 * x / SC.SETS_MAX) + '%;background:' + col + '"></i></div></div>';
+      }).join('') + '</div><div class="dim small">Helper muscles count half a set. Warm-ups don\'t count. Week runs Monday to Sunday.</div></div>';
+  }
+  function scienceCard() {
+    var SC = LH.SCIENCE;
+    return '<div class="card"><h2>Why it trains you this way</h2>' + (sciOpen
+      ? SC.rules.map(function (r, i) {
+          return '<div style="margin-top:10px"><b class="acc">' + (i + 1) + '. ' + esc(r.title) + '</b><div>' + esc(r.inApp) + '</div><div class="dim small">Source: ' + esc(r.source) + '</div></div>';
+        }).join('') + '<div class="dim small" style="margin-top:10px">' + esc(SC.credit) + '</div><button class="small ghost" style="margin-top:8px" data-a="sci">Close</button>'
+      : '<div class="dim">' + SC.rules.length + ' evidence-based rules with sources.</div><button class="small" style="margin-top:8px" data-a="sci">Read them</button>') + '</div>';
+  }
+  var sciOpen = false;
   function stat(v, label) { return '<div class="stat"><b>' + esc(v) + '</b><span>' + esc(label) + '</span></div>'; }
 
   function viewToday() {
@@ -480,7 +508,7 @@
     if (screen === 'programs') return viewPrograms();
     if (screen === 'routine' && rd) return viewRoutineEdit();
     var st = S.settings, sp = LH.SPLITS[st.split] || LH.SPLITS.AUTO;
-    var h = weeklyCard() + profileCard();
+    var h = weeklyCard() + blockCard() + profileCard();
     var rec = LH.recovery(records(), Date.now());
     h += '<div class="card"><h2>Today\'s plan</h2>' + goalSeg() +
       '<label class="f">Minutes: <b class="acc">' + st.minutes + '</b></label>' +
@@ -674,7 +702,7 @@
   function viewRecords() {
     var recs = records();
     var prs = LH.personalRecords(recs, BY);
-    var h = progressCard(recs) + measureCard() + timerBestsCard() + '<div class="card"><h2>Personal records</h2>';
+    var h = hardSetsCard() + progressCard(recs) + measureCard() + timerBestsCard() + '<div class="card"><h2>Personal records</h2>';
     if (!prs.length) h += '<div class="dim">Log weighted sets to see PRs.</div>';
     else h += '<table><tr><th>Lift</th><th>Heaviest</th><th>Est. 1RM</th></tr>' + prs.map(function (p) {
       return '<tr><td>' + esc(p.name) + '</td><td>' + fmt(p.heaviest) + '</td><td>' + (p.e1rm ? Math.round(p.e1rm) : '-') + '</td></tr>';
@@ -695,6 +723,11 @@
     var h = '<div class="card"><h2>You</h2><label class="f">Name</label><input data-in="name" value="' + esc(st.name) + '" placeholder="Your name">' +
       '<div style="margin-top:12px" class="dim">' + (lifter() ? 'Lifter: ' + esc(l.sex === 'FEMALE' ? 'woman' : 'man') + ', ' + esc(LH.EXPERIENCE.filter(function (x) { return x[0] === l.exp; })[0][1]) + ', ' + fmt(l.bw) + ' lb' : 'Lifter profile not set') + '</div>' +
       '<button style="margin-top:8px" data-a="profile">Edit lifter profile</button></div>';
+    var bw = blockWeek();
+    h += '<div class="card"><div class="row sp"><div><h2>5-week block with deload</h2><div class="dim">Effort ramps: RPE 6-7, 7-8, 8, 8-9, then a deload week.</div></div>' +
+      '<button class="small' + (st.autoDeload ? ' pri' : '') + '" data-a="block">' + (st.autoDeload ? 'On' : 'Off') + '</button></div>' +
+      (st.autoDeload ? '<div style="margin-top:8px">Now: week ' + bw + ' (' + LH.cyclePhase(bw) + ', target RPE ' + LH.targetRpe(bw) + ')</div>' +
+        '<button class="small ghost" style="margin-top:6px" data-a="blockRestart">Start a new block today</button>' : '') + '</div>' + scienceCard();
     h += '<div class="card"><h2>Gear</h2><div class="row wrap" style="margin-bottom:8px">' + Object.keys(PRESETS).map(function (p) {
       return '<button class="small" data-a="preset" data-v="' + p + '">' + p + '</button>';
     }).join('') + '</div><div class="gear">' + GEAR.map(function (g) {
@@ -711,7 +744,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.1 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.2 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -761,7 +794,8 @@
     var h = '<h2>' + esc(e.name) + '</h2><div class="dim">' + esc(e.muscle) + (e.secondary ? ' · also ' + esc(e.secondary.split(',').join(', ')) : '') + '</div>';
     if (c) h += '<div class="card" style="margin-top:10px"><div><b>Setup:</b> ' + esc(c.setup) + '</div>' +
       c.cues.map(function (x, k) { return '<div style="margin-top:4px">' + (k + 1) + '. ' + esc(x) + '</div>'; }).join('') +
-      '<div style="margin-top:8px;color:var(--bad)"><b>Avoid:</b> ' + esc(c.mistake) + '</div></div>';
+      '<div style="margin-top:8px;color:var(--bad)"><b>Avoid:</b> ' + esc(c.mistake) + '</div>' +
+      '<div class="dim small" style="margin-top:8px">' + esc(LH.SCIENCE.breathing) + '</div></div>';
     h += '<a class="btn pri" style="display:block;text-align:center;text-decoration:none;margin:10px 0;color:#111;font-weight:700" href="' + demoUrl(e.name) + '" target="_blank" rel="noopener">▶ Watch demo videos</a>' +
       '<div class="dim">Opens YouTube. Not medical advice; sharp pain means stop.</div><button class="wide ghost" style="margin-top:10px" data-a="close">Close</button>';
     sheet(h);
@@ -963,6 +997,9 @@
       case 'back': openWorkout = null; render(); break;
       case 'delWorkout':
         if (confirm('Delete this workout for good?')) { S.workouts = S.workouts.filter(function (x) { return x.id !== +v; }); openWorkout = null; save(); render(); } break;
+      case 'sci': sciOpen = !sciOpen; render(); break;
+      case 'block': S.settings.autoDeload = !S.settings.autoDeload; S.plan = null; save(); render(); break;
+      case 'blockRestart': if (confirm('Start a new 5-week block today (week 1)?')) { S.settings.cycleStart = Date.now(); S.plan = null; save(); render(); } break;
       case 'preset': S.settings.gear = PRESETS[v].slice(); S.plan = null; save(); render(); break;
       case 'bar': S.settings.bar = +v; save(); render(); break;
       case 'export': exportBackup(); break;
