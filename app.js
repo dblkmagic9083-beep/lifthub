@@ -275,10 +275,11 @@
     w.items = w.items.filter(function (it) { return it.sets.length; });
     w.end = Date.now();
     if (!w.items.length) { S.active = null; stopRest(); save(); toast('No checked sets, nothing saved'); render(); return; }
+    var before = heroNow();
     S.workouts.push(w); S.active = null; S.plan = null; stopRest(); save();
     var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); });
     toast('Saved. Volume ' + Math.round(vol).toLocaleString() + ' lb');
-    tab = 'history'; render();
+    tab = 'history'; render(); xpReport(before);
   }
 
   // ---------- timed workouts (Tabata, EMOM, AMRAP, intervals) ----------
@@ -402,8 +403,9 @@
     });
     if (!items.length) { toast('Enter reps for at least one exercise'); return; }
     var note = LH.timerSummary(tSettings(), T.ex.length, T.ph) + (T.format === 'AMRAP' && T.amrap > 0 ? ', ' + T.amrap + ' rounds' : '');
+    var before = heroNow();
     S.workouts.push({ id: Date.now(), start: T.start, end: Math.max(T.end || Date.now(), T.start + 60000), note: note, items: items });
-    save(); timer = null; toast('Saved'); tab = 'history'; render();
+    save(); timer = null; toast('Saved'); tab = 'history'; render(); xpReport(before);
   }
 
   // ---------- PR alerts ----------
@@ -710,6 +712,23 @@
   }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
+  /** After a save: XP earned, level/rank/stage ups, PRs, streak, quests and achievements. */
+  function xpReport(before) {
+    var r = LH.heroReport(before, heroNow());
+    var h = '<div class="xprep"><div class="lbl">' + (r.leveledUp ? 'LEVEL UP!' : 'WORKOUT SAVED') + '</div>' +
+      '<h2>' + (r.leveledUp ? 'Level ' + r.levelAfter : '+' + r.xpGained + ' XP') + '</h2>' +
+      (r.leveledUp ? '<div class="acc big">+' + r.xpGained + ' XP</div>' : '') +
+      (r.newRank ? '<div>New rank: <b>' + esc(r.newRank) + '</b></div>' : '') +
+      (r.newStage ? '<div>Your hero is now a <b>' + esc(r.newStage) + '</b></div>' : '') +
+      '<div class="bar" style="margin:10px 0 4px"><i style="width:' + Math.round(100 * r.into / r.need) + '%"></i></div>' +
+      '<div class="dim small">' + r.into + ' / ' + r.need + ' XP to level ' + (r.levelAfter + 1) + '</div><div style="margin-top:8px">' +
+      (r.newPrs ? '<div>🏆 ' + r.newPrs + ' PR' + (r.newPrs === 1 ? '' : 's') + ' (+' + r.newPrs * 100 + ' XP)</div>' : '') +
+      (r.streakUp ? '<div>🔥 Streak: ' + r.streak + ' week' + (r.streak === 1 ? '' : 's') + ' (2+ workouts a week)</div>' : '') +
+      r.questsDone.map(function (q) { return '<div>✅ Quest done: ' + esc(q) + '</div>'; }).join('') +
+      r.unlocked.map(function (a) { return '<div>🏅 Achievement: ' + esc(a) + '</div>'; }).join('') +
+      '</div><button class="pri wide" style="margin-top:14px" data-a="closeSheet">Nice</button></div>';
+    sheet(h);
+  }
   function heroCards() {
     var hr = heroNow(), name = S.settings.name ? esc(S.settings.name) : 'Lifter';
     var h = '<div class="card hero"><div class="lbl acc">' + esc(hr.stageName.toUpperCase()) + ' · ' + esc(hr.heroClass.toUpperCase()) + '</div>' +
@@ -796,7 +815,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.3 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.4 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -1042,6 +1061,7 @@
         var dd = today();
         S.measures = S.measures.filter(function (m) { return !(m.day === dd && m.kind === mKind); });
         S.measures.push({ day: dd, kind: mKind, v: mv }); save(); toast(mKind + ' saved'); render(); break;
+      case 'closeSheet': closeSheet(); break;
       case 'rankStyle': S.settings.rankStyle = v === 'fantasy' ? 'fantasy' : 'military'; save(); render(); break;
       case 'bwSave':
         var bv = num($('#bwIn').value);

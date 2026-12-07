@@ -171,4 +171,32 @@ t('session cap 5 sets per muscle on full body', () => {
   });
 }
 
+// ---- 2.4: XP report + weekly hard-sets quest (Android v0.17) ----
+{
+  const D = 864e5, hn = LH.weekStart(Date.UTC(2026, 11, 9, 12)) + 3 * D + 12 * 36e5;
+  const rec = (t, muscle, w, reps, wid) => ({ start: t, exerciseId: 1, name: 'X', muscle, secondary: '', w, reps, workoutId: wid || t });
+  t('sets quest counts muscles at 10+', () => {
+    const recs = [...Array(10)].map(() => rec(hn - D, 'Chest', 100, 8)).concat([...Array(10)].map(() => rec(hn - D, 'Back', 100, 8)), [...Array(9)].map(() => rec(hn - D, 'Quads', 100, 8)));
+    assert.strictEqual(LH.setsQuestProgress(recs, hn), 2);
+    const q = LH.hero(recs, [{ start: hn - D, vol: 0 }], [], {}, {}, hn).quests.find(x => x.title === LH.SETS_QUEST);
+    assert.strictEqual(q.target, 6); assert.strictEqual(q.done, false);
+    assert.strictEqual(LH.setsQuestProgress([...Array(12)].map(() => rec(hn - 8 * D, 'Chest', 100, 8)), hn), 0);
+  });
+  t('report: xp, PR, streak, unlocks (same numbers as Android GamifyTest)', () => {
+    const first = [rec(hn - 2 * D, 'Chest', 100, 10, 1)];
+    const b = LH.hero(first, [{ start: hn - 2 * D, vol: 1000 }], [], {}, {}, hn);
+    const a = LH.hero(first.concat(rec(hn - D, 'Chest', 110, 10, 2)), [{ start: hn - 2 * D, vol: 1000 }, { start: hn - D, vol: 1100 }], [], {}, {}, hn);
+    const r = LH.heroReport(b, a);
+    assert.strictEqual(r.xpGained, 332); assert.strictEqual(r.newPrs, 1); assert.ok(r.streakUp); assert.strictEqual(r.streak, 1);
+    assert.ok(r.unlocked.includes('Record Breaker')); assert.ok(!r.unlocked.includes('First Blood'));
+  });
+  t('report: level up from nothing, no repeats', () => {
+    const b = LH.hero([], [], [], {}, {}, hn), a = LH.hero([rec(hn - D, 'Quads', 200, 10, 1)], [{ start: hn - D, vol: 2000 }], [], {}, {}, hn);
+    const r = LH.heroReport(b, a);
+    assert.ok(r.leveledUp); assert.strictEqual(r.levelBefore, 1); assert.strictEqual(r.newStage, null); assert.deepStrictEqual(r.questsDone, []);
+    assert.ok(r.unlocked.includes('First Blood'));
+    const same = LH.heroReport(a, a); assert.ok(same.xpGained === 0 && !same.unlocked.length && !same.leveledUp);
+  });
+}
+
 console.log(pass + ' passed');

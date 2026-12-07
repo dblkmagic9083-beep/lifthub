@@ -107,3 +107,6 @@ button.big { min-height:56px; font-size:18px; margin:6px 0; }
 .ach { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
 .ach > div { background:#101014; border-radius:10px; padding:8px; opacity:.45; }
 .ach > div.on { opacity:1; border:1px solid var(--acc); }
+.xprep h2 { margin:2px 0; font-size:28px; }
+.xprep .big { font-size:20px; font-weight:800; }
+.xprep > div > div { margin:4px 0; }

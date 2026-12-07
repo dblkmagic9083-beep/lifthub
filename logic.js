@@ -450,6 +450,25 @@
     return { score: score, level: score < 300 ? 'Beginner' : score < 450 ? 'Novice' : score < 650 ? 'Intermediate' : score < 850 ? 'Advanced' : 'Elite', lifts: lifts };
   }
 
+  // Weekly quest tied to the science target: this many muscles at 10+ hard sets.
+  var SETS_QUEST_MUSCLES = 6, SETS_QUEST = 'Get ' + SETS_QUEST_MUSCLES + ' muscles to 10+ hard sets'; // 10 = SCIENCE.SETS_MIN (defined below)
+  function setsQuestProgress(records, now) {
+    var s = weeklySets(records, now); return MUSCLES.filter(function (m) { return (s[m] || 0) >= SCIENCE.SETS_MIN; }).length;
+  }
+  /** What one workout earned: the hero before vs after it was saved (Android CharacterEngine.report). */
+  function heroReport(b, a) {
+    var wasDone = b.quests.filter(function (q) { return q.done; }).map(function (q) { return q.title; });
+    var wasUn = b.achievements.filter(function (x) { return x.unlocked; }).map(function (x) { return x.title; });
+    return {
+      xpGained: Math.max(0, a.xp - b.xp), levelBefore: b.level, levelAfter: a.level, leveledUp: a.level > b.level,
+      newRank: a.rank !== b.rank && a.level > b.level ? a.rank : null, newStage: a.stage > b.stage ? a.stageName : null,
+      newPrs: Math.max(0, a.prs - b.prs), streak: a.streak, streakUp: a.streak > b.streak,
+      questsDone: a.quests.filter(function (q) { return q.done && wasDone.indexOf(q.title) < 0; }).map(function (q) { return q.title; }),
+      unlocked: a.achievements.filter(function (x) { return x.unlocked && wasUn.indexOf(x.title) < 0; }).map(function (x) { return x.title; }),
+      into: a.into, need: a.need
+    };
+  }
+
   /**
    * records: working-set records (oldest first, need name/muscle/secondary/exerciseId/start/w/reps);
    * workouts: [{ start, vol }]; weighIns: ['YYYY-MM-DD', ...] body weight log days; patterns: { exerciseId: pattern };
@@ -529,7 +548,8 @@
       ['Train 3 times this week', workouts.filter(function (w) { return w.start >= thisWeek; }).length, 3],
       ['Hit legs twice this week', Object.keys(legDays).length, 2],
       ['Boss fight: set a new PR', prsThisWeek, 1],
-      ['Log body weight 3 times', bwThisWeek, 3]
+      ['Log body weight 3 times', bwThisWeek, 3],
+      [SETS_QUEST, setsQuestProgress(records, now), SETS_QUEST_MUSCLES]
     ].map(function (q) { return { title: q[0], progress: q[1], target: q[2], done: q[1] >= q[2] }; });
 
     return {
@@ -797,7 +817,7 @@
     lifterComplete: lifterComplete, oneRepMax: oneRepMax, workingWeight: workingWeight, ratio: ratio, guess: guess, perHand: perHand,
     loadedBar: loadedBar, plateLoad: plateLoad, plateLine: plateLine, warmupPlan: warmupPlan, warmupsFor: warmupsFor,
     epley: epley, personalRecords: personalRecords, levelFrom: levelFrom, xpForLevel: xpForLevel, rankFor: rankFor,
-    hero: hero, strengthScore: strengthScore, partOf: partOf, STAGES: STAGES, PARTS: PARTS,
+    hero: hero, heroReport: heroReport, setsQuestProgress: setsQuestProgress, SETS_QUEST: SETS_QUEST, strengthScore: strengthScore, partOf: partOf, STAGES: STAGES, PARTS: PARTS,
     volume: volume, effortLabel: effortLabel, nextEffort: nextEffort,
     SPLITS: SPLITS, splitDay: splitDay, routineName: routineName, fromExercises: fromExercises,
     TIMER: TIMER, phases: phases, totalSeconds: totalSeconds, phaseAt: phaseAt, timerSummary: timerSummary,
