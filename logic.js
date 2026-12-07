@@ -481,9 +481,14 @@
     return plan;
   }
 
-  /** Saved routine / program day -> plan, with the 5-week block applied (Android startRoutine). */
+  /** True when a routine has fixed sets/reps on any lift (every program template does). */
+  function isFixedProgram(targets) {
+    return (targets || []).some(function (t) { return t && (t.sets > 0 || t.reps > 0); });
+  }
+  /** Saved routine -> plan. Plain routines follow the 5-week block; fixed programs (5x5, 5/3/1...) run as written. */
   function routinePlan(list, records, goal, a, now, lifter, targets, week, byId) {
-    return applyCycle(fromExercises(list, records, goal, a, now, lifter, targets), week, byId);
+    var plan = fromExercises(list, records, goal, a, now, lifter, targets);
+    return isFixedProgram(targets) ? plan : applyCycle(plan, week, byId);
   }
 
   // ---- Timer workouts (Intervals.kt) ----
@@ -686,7 +691,7 @@
     prCheck: prCheck, weekStart: weekStart, weekly: weekly, restAfter: restAfter, supersetLabels: supersetLabels,
     MEASURES: MEASURES, parseInches: parseInches,
     SCIENCE: SCIENCE, weeklySets: weeklySets, weeklyFrequency: weeklyFrequency, recentHeavyPatterns: recentHeavyPatterns,
-    cycleWeek: cycleWeek, cyclePhase: cyclePhase, targetRpe: targetRpe, weekBlurb: weekBlurb, applyCycle: applyCycle, routinePlan: routinePlan
+    cycleWeek: cycleWeek, cyclePhase: cyclePhase, targetRpe: targetRpe, weekBlurb: weekBlurb, applyCycle: applyCycle, routinePlan: routinePlan, isFixedProgram: isFixedProgram
   };
   if (typeof module !== 'undefined') module.exports = api; else root.LH = api;
 })(this);
