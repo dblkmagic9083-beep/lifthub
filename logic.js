@@ -492,7 +492,7 @@
   function xs(v) { return String(v) + 'x'; }
   /** workouts: [{ start, vol, note }]; opts: { bw, sex }. */
   function achievementsFor(records, workouts, weighIns, parts, stage, prs, opts) {
-    var out = []; function add(t, d, u) { out.push({ title: t, detail: d, unlocked: !!u }); }
+    var out = []; function add(t, d, u) { out.push({ title: t, detail: d, unlocked: !!u || (opts.earnedAchievements || []).indexOf(t) >= 0 }); }
     var n = workouts.length;
     [[1, 'First Blood'], [10, 'Regular'], [25, 'Committed'], [50, 'Veteran'], [100, 'Centurion'], [250, 'Lifer'], [500, 'Iron Legend']]
       .forEach(function (a) { add(a[1], a[0] === 1 ? 'Finish your first workout' : 'Finish ' + a[0] + ' workouts', n >= a[0]); });
@@ -561,7 +561,8 @@
     var streak = 0, wk = thisWeek;
     if (!strong(wk)) wk = prevWeek(wk);
     while (strong(wk)) { streak++; wk = prevWeek(wk); }
-    xp += streak * 150;
+    // Bank each qualifying week permanently; current streak is display-only.
+    xp += Object.keys(perWeek).filter(function (k) { return perWeek[k] >= 2; }).length * 150;
 
     var lv = levelFrom(xp), stage = lastAtOrBelow(STAGE_LEVELS, lv.level);
     var rec = recovery(records, now), hp = Math.round(MUSCLES.reduce(function (a, m) { return a + rec[m]; }, 0) / MUSCLES.length);

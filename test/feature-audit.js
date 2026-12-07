@@ -3,6 +3,7 @@
 const fs = require('fs'), assert = require('assert/strict');
 const LH = require('../logic.js'), seed = require('../seed.js');
 require('../progression.js').enhance(LH);
+require('../integrity.js').install(LH, seed.exercises);
 const DAY = 86400000, now = new Date(2026, 11, 11, 12).getTime();
 const gym = { gear: seed.gear.map(g => g.key), dbMax: 0, kbMax: 0 };
 const lifter = { sex: 'MALE', exp: 'NOVICE', bw: 200 };
@@ -96,7 +97,8 @@ check('Hero has 46 tiered achievements and six stages', () => {
 });
 check('Lifetime strength badge stays unlocked after body-weight changes', () => {
   const h=history(bench,180,5,1), ws=[{start:now-2*DAY,vol:900}];
-  const at=weight=>LH.hero(h,ws,[],{}, {goal:'HYPERTROPHY',rankStyle:'military',bw:weight,sex:'MALE'},now).achievements.find(a=>a.title==='Bodyweight Bench').unlocked;
+  const earned = LH.hero(h,ws,[],{}, {goal:'HYPERTROPHY',bw:200,sex:'MALE'},now).achievements.filter(a=>a.unlocked).map(a=>a.title);
+  const at=weight=>LH.hero(h,ws,[],{}, {goal:'HYPERTROPHY',rankStyle:'military',bw:weight,sex:'MALE',earnedAchievements:earned},now).achievements.find(a=>a.title==='Bodyweight Bench').unlocked;
   assert(at(200),'Fixture should qualify at 200 lb');assert(at(220),'Previously qualifying 210 lb estimated bench re-locks when current body weight becomes 220 lb');
 });
 check('Stable XP cannot remove earned levels after a training break', () => {

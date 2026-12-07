@@ -18,7 +18,7 @@
       settings: { name: '', goal: 'HYPERTROPHY', minutes: 60, gear: PRESETS.Gym.slice(), dbMax: 0, kbMax: 0, bar: 45, autoDeload: true, cycleStart: 0,
         lifter: { sex: null, exp: null, heightIn: null, bw: null }, split: 'AUTO', splitDay: 0, rankStyle: 'military' },
       workouts: [], active: null, plan: null, swapOuts: {}, lastBackup: 0,
-      notes: {}, locks: {}, measures: [], routines: [], weighIns: []
+      notes: {}, locks: {}, measures: [], routines: [], weighIns: [], earnedAchievements: [], timerState: null
     };
   }
   var S;
@@ -29,6 +29,7 @@
     Object.keys(d.settings).forEach(function (k) { if (S.settings[k] === undefined) S.settings[k] = d.settings[k]; });
   }
   function save() {
+    if (typeof timer !== 'undefined') S.timerState = timer;
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch (e) { toast('Could not save: storage full or blocked'); }
   }
@@ -57,7 +58,7 @@
       w.items.forEach(function (it) {
         var e = BY[it.exId]; if (!e) return;
         it.sets.forEach(function (s) {
-          if (!s.done || s.warm) return;
+          if (!s.done || s.warm || !(s.r > 0) || !Number.isFinite(s.r) || w.end == null || w.start > Date.now()) return;
           out.push({ workoutId: w.id, start: w.start, exerciseId: e.id, name: e.name, muscle: e.muscle, secondary: e.secondary, w: s.w, reps: s.r, rpe: s.rpe });
         });
       });
@@ -67,13 +68,18 @@
   var PATTERN = {}; EX.forEach(function (e) { PATTERN[e.id] = e.pattern; });
   /** The character sheet (Android CharacterEngine port). Body weight = latest weigh-in, else the lifter profile. */
   function heroNow() {
-    var ws = S.workouts.map(function (w) {
+    var ws = S.workouts.filter(function (w) { return w.end != null && w.start <= Date.now() && w.items.some(function (it) { return it.sets.some(function (s) { return s.done && !s.warm && s.r > 0; }); }); }).map(function (w) {
       var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); }); return { start: w.start, vol: vol, note: w.note || '' };
     });
     var wi = S.weighIns.slice().sort(function (a, b) { return a.day < b.day ? -1 : 1; });
     var bw = wi.length ? wi[wi.length - 1].lb : S.settings.lifter.bw;
-    return LH.hero(records(), ws, wi.map(function (x) { return x.day; }), PATTERN,
-      { goal: S.settings.goal, rankStyle: S.settings.rankStyle, bw: bw, sex: S.settings.lifter.sex }, Date.now());
+    var hero = LH.hero(records(), ws, wi.map(function (x) { return x.day; }), PATTERN,
+      { goal: S.settings.goal, rankStyle: S.settings.rankStyle, bw: bw, sex: S.settings.lifter.sex,
+        earnedAchievements: S.earnedAchievements }, Date.now());
+    var earned = hero.achievements.filter(function (a) { return a.unlocked; }).map(function (a) { return a.title; });
+    var union = Array.from(new Set(S.earnedAchievements.concat(earned)));
+    if (union.length !== S.earnedAchievements.length) { S.earnedAchievements = union; save(); }
+    return hero;
   }
 
   // ---------- rest timer (on screen; iPhone web apps can't alarm with the screen off) ----------
@@ -144,9 +150,10 @@
   function routineNamed(n) { return S.routines.filter(function (r) { return r.name === n; })[0]; }
   function progRoutineName(t, d) { return t.name + ': ' + d.name; }
   function hasProgram(t) { return t.days.every(function (d) { return !!routineNamed(progRoutineName(t, d)); }); }
-  function putRoutine(name, items, replaceId) {
+  function putRoutine(name, items, replaceId, replaceNamed) {
     name = String(name || '').trim().slice(0, 60);
     if (!name || !items.length) return;
+    name = LHIntegrity.uniqueName(name, S.routines, replaceId, replaceNamed);
     S.routines = S.routines.filter(function (r) { return r.id !== replaceId && r.name !== name; });
     S.routines.push({ id: Date.now() + Math.floor(Math.random() * 1000), name: name, items: items.map(function (x) { return { exId: x.exId, sets: x.sets || 0, reps: x.reps || 0, note: x.note || '' }; }) });
     S.routines.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
@@ -159,7 +166,7 @@
         var e = BYNAME[pi.ex.toLowerCase()];
         if (e) items.push({ exId: e.id, sets: pi.sets, reps: pi.reps, note: pi.note }); else missing.push(pi.ex);
       });
-      putRoutine(progRoutineName(t, d), items);
+      putRoutine(progRoutineName(t, d), items, null, true);
     });
     save();
     return missing;
@@ -231,8 +238,9 @@
   }
 
   function replanItem(i, exId) {
-    var e = BY[exId], recs = records().filter(function (r) { return r.exerciseId === exId; });
-    S.plan.items[i] = LH.planned(e, recs, S.settings.goal, avail(), Date.now(), lifter());
+    // Retain the original target and apply cycle and final limits exactly once.
+    S.plan = LHIntegrity.replacePlan(LH, S.plan, i, BY[exId], records(), S.plan.goal,
+      avail(), Date.now(), lifter(), BY);
   }
 
   function newSets(item) {
@@ -274,7 +282,7 @@
     w.items.forEach(function (it) { it.sets = it.sets.filter(function (s) { return s.done; }); });
     w.items = w.items.filter(function (it) { return it.sets.length; });
     w.end = Date.now();
-    if (!w.items.length) { S.active = null; stopRest(); save(); toast('No checked sets, nothing saved'); render(); return; }
+    if (!w.items.some(function (it) { return it.sets.some(function (s) { return s.done && !s.warm && s.r > 0; }); })) { S.active = null; stopRest(); save(); toast('No completed working sets, nothing saved'); render(); return; }
     var before = heroNow();
     S.workouts.push(w); S.active = null; S.plan = null; stopRest(); save();
     var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); });
@@ -284,6 +292,7 @@
 
   // ---------- timed workouts (Tabata, EMOM, AMRAP, intervals) ----------
   var timer = null, tTick = null, wakeLock = null;
+  try { timer = LHIntegrity.validateTimer(S.timerState, EX); } catch (e) { toast("Saved timer is invalid; workout history is unchanged."); }
   function newTimer(format, seed) {
     seed = seed || Date.now();
     return { stage: 'setup', format: format, work: 40, rest: 20, rounds: 10, minutes: 12, seed: seed,
@@ -405,7 +414,7 @@
     var note = LH.timerSummary(tSettings(), T.ex.length, T.ph) + (T.format === 'AMRAP' && T.amrap > 0 ? ', ' + T.amrap + ' rounds' : '');
     var before = heroNow();
     S.workouts.push({ id: Date.now(), start: T.start, end: Math.max(T.end || Date.now(), T.start + 60000), note: note, items: items });
-    save(); timer = null; toast('Saved'); tab = 'history'; render(); xpReport(before);
+    timer = null; save(); toast('Saved'); tab = 'history'; render(); xpReport(before);
   }
 
   // ---------- PR alerts ----------
@@ -822,11 +831,12 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.8 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.8.1 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
   function render() {
+    save();
     header();
     var v = tab === 'today' ? viewToday() : tab === 'history' ? viewHistory() : tab === 'records' ? viewRecords() : viewSettings();
     $('#view').innerHTML = v;
@@ -894,14 +904,32 @@
     }
   }
   function importBackup(file) {
+    if (file.size > 20 * 1024 * 1024) { toast('Backup exceeds the 20 MB limit. Nothing changed.'); return; }
     var r = new FileReader();
+    r.onerror = function () { toast('Could not read the backup. Nothing changed.'); };
     r.onload = function () {
+      var previous = S, previousTimer = timer, previousRest = restEnd, priorRaw;
+      var committed = false;
       try {
-        var o = JSON.parse(r.result), d = o && o.app === 'lifthub-web' ? o.data : null;
-        if (!d || !Array.isArray(d.workouts) || !d.settings) throw new Error('bad');
-        if (!confirm('Replace everything on this phone with this backup (' + d.workouts.length + ' workouts)?')) return;
-        S = d; save(); load(); restEnd = 0; toast('Restored ' + S.workouts.length + ' workouts'); render();
-      } catch (e) { toast('That file is not a Lift Hub web backup'); }
+        var candidate = LHIntegrity.backup(JSON.parse(r.result), defaults, EX);
+        if (!confirm('Replace this browser data with ' + candidate.workouts.length + ' workouts? A local safety copy will be kept.')) return;
+        priorRaw = localStorage.getItem(KEY);
+        if (priorRaw !== null) localStorage.setItem('lifthub.restoreSafety.v1', priorRaw);
+        localStorage.setItem(KEY, JSON.stringify(candidate));
+        committed = true;
+        S = candidate; timer = candidate.timerState; restEnd = 0;
+        clearInterval(tTick); tTick = null;
+        if (timer && timer.stage === 'run') tTick = setInterval(tDraw, 250);
+        render(); toast('Restored ' + S.workouts.length + ' workouts.');
+      } catch (e) {
+        if (committed) {
+          S = previous; timer = previousTimer; restEnd = previousRest;
+          try { if (priorRaw === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, priorRaw); } catch (_) { }
+          clearInterval(tTick); tTick = timer && timer.stage === 'run' ? setInterval(tDraw, 250) : null;
+          try { render(); } catch (_) { }
+        }
+        toast('Restore rejected: ' + e.message + ' Existing history kept.');
+      }
     };
     r.readAsText(file);
   }
@@ -1055,7 +1083,7 @@
       case 'tPause':
         if (timer.paused) { timer.pausedTotal += Date.now() - timer.paused; timer.paused = 0; } else timer.paused = Date.now();
         render(); break;
-      case 'tRound': timer.amrap++; if (navigator.vibrate) navigator.vibrate(40); b.textContent = '+1 round (' + timer.amrap + ')'; break;
+      case 'tRound': timer.amrap++; if (navigator.vibrate) navigator.vibrate(40); b.textContent = '+1 round (' + timer.amrap + ')'; save(); break;
       case 'tEnd': if (confirm('End now and log what you did?')) { timer.end = Date.now(); tStop(true); } break;
       case 'tSave': tSave(); break;
       case 'tDiscard': if (confirm('Discard this timed workout?')) { timer = null; render(); } break;
@@ -1106,7 +1134,7 @@
       var tr = timer.res[+el.dataset.v] = timer.res[+el.dataset.v] || {};
       tr[el.dataset.tr] = el.dataset.tr === 'r' ? (num(el.value) == null ? 0 : Math.max(0, Math.round(num(el.value)))) : num(el.value);
       var tb = $('#tbest'); if (tb) tb.innerHTML = tBestLine();
-      return;
+      save(); return;
     }
     if (el.dataset.set) {
       var s = S.active.items[+el.dataset.i].sets[+el.dataset.j];
@@ -1137,11 +1165,14 @@
   $('#sheet').addEventListener('click', function (ev) { if (ev.target.id === 'sheet') closeSheet(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.active) render(); else drawRest(); } });
 
+  if (timer && timer.stage === 'run') tTick = setInterval(tDraw, 250);
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
   render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // A new version takes over in the background; reload once so the phone shows it right away (no second refresh needed).
     var hadSw = !!navigator.serviceWorker.controller, reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSw && !reloaded && !S.active) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSw && !reloaded && !S.active && !timer && !rd) { reloaded = true; location.reload(); } });
     navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () { });
   }
   window.__LH = { state: function () { return S; }, render: render };

@@ -35,3 +35,6 @@ Preserve stored history, routine targets and backup compatibility. Never clear b
 Bump service-worker cache when changing shipped scripts and include every new runtime file.
 Default 5/10 lb steps are not a verified gym inventory. The 10% automatic-increase cap is a software policy, not a medical guarantee.
 User-configurable inventory/steps, readiness, plateaus and adaptive deloads are not implemented by this change.
+
+## Audit repair candidate
+See AUDIT_REPAIRS.md and the fix/audit-integrity-2026-12-07 PR for current test results. Not deployed until merged.
