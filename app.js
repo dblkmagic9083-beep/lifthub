@@ -155,8 +155,8 @@
   }
   function loadRoutine(r) {
     var items = r.items.filter(function (x) { return BY[x.exId]; });
-    S.plan = LH.fromExercises(items.map(function (x) { return BY[x.exId]; }), records(), S.settings.goal, avail(), Date.now(), lifter(),
-      items.map(function (x) { return (x.sets || x.reps || x.note) ? { sets: x.sets, reps: x.reps, note: x.note } : null; }));
+    S.plan = LH.routinePlan(items.map(function (x) { return BY[x.exId]; }), records(), S.settings.goal, avail(), Date.now(), lifter(),
+      items.map(function (x) { return (x.sets || x.reps || x.note) ? { sets: x.sets, reps: x.reps, note: x.note } : null; }), blockWeek(), BY);
     S.plan.dayName = r.name;
     save();
   }
@@ -744,7 +744,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.2 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.2.1 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 

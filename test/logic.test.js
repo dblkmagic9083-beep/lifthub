@@ -125,4 +125,20 @@ t('session cap 5 sets per muscle on full body', () => {
   p.items.forEach(i => { const e = S.exercises.find(x => x.id === i.exId); per[e.muscle] = (per[e.muscle] || 0) + i.sets.length; });
   Object.values(per).forEach(n => assert.ok(n <= 7, JSON.stringify(per)));
 });
+// ---- 2.2.1: routines and program templates follow the 5-week block ----
+t('routine plan follows 5-week block', () => {
+  const by = {}; S.exercises.forEach(e => by[e.id] = e);
+  const P = require('../programs.js'), five = P.find(x => x.name.includes('5x5')), day = five.days[0];
+  const list = day.items.map(i => byName(i.ex)), tg = day.items.map(i => ({ sets: i.sets, reps: i.reps, note: i.note }));
+  const plan = (w, who) => LH.routinePlan(list, [], 'STRENGTH', gym, now, who, tg, w, by);
+  const off = plan(0, man), wk3 = plan(3, man), dl = plan(5, man), wk1 = plan(1, man);
+  assert.strictEqual(off.items[0].sets.length, day.items[0].sets);
+  assert.ok(!off.items[0].note.startsWith('Target RPE'));
+  assert.strictEqual(wk3.items[0].sets.length, day.items[0].sets + 1);
+  assert.ok(wk1.items[0].note.startsWith('Target RPE 6-7'));
+  assert.ok(dl.items[0].sets.length < day.items[0].sets);
+  assert.strictEqual(dl.items[0].sets[0].w, Math.round(off.items[0].sets[0].w * 0.9 / 5) * 5);
+  assert.strictEqual(dl.week, 5);
+  plan(5, null).items.forEach(i => i.sets.forEach(x => assert.strictEqual(x.w, null)));
+});
 console.log(pass + ' passed');

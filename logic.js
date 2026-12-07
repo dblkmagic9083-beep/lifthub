@@ -481,6 +481,11 @@
     return plan;
   }
 
+  /** Saved routine / program day -> plan, with the 5-week block applied (Android startRoutine). */
+  function routinePlan(list, records, goal, a, now, lifter, targets, week, byId) {
+    return applyCycle(fromExercises(list, records, goal, a, now, lifter, targets), week, byId);
+  }
+
   // ---- Timer workouts (Intervals.kt) ----
   var TIMER = {
     TABATA: { label: 'Tabata', blurb: '20 s all-out, 10 s rest, 8 rounds per exercise. 1 min rest between exercises.', n: 4 },
@@ -681,7 +686,7 @@
     prCheck: prCheck, weekStart: weekStart, weekly: weekly, restAfter: restAfter, supersetLabels: supersetLabels,
     MEASURES: MEASURES, parseInches: parseInches,
     SCIENCE: SCIENCE, weeklySets: weeklySets, weeklyFrequency: weeklyFrequency, recentHeavyPatterns: recentHeavyPatterns,
-    cycleWeek: cycleWeek, cyclePhase: cyclePhase, targetRpe: targetRpe, weekBlurb: weekBlurb, applyCycle: applyCycle
+    cycleWeek: cycleWeek, cyclePhase: cyclePhase, targetRpe: targetRpe, weekBlurb: weekBlurb, applyCycle: applyCycle, routinePlan: routinePlan
   };
   if (typeof module !== 'undefined') module.exports = api; else root.LH = api;
 })(this);
