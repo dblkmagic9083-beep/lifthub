@@ -225,4 +225,28 @@ t('plain routine follows 5-week block', () => {
   });
 }
 
+// ---- 2.6: evolving avatar (Android HeroAvatar port) ----
+{
+  const AV = require('../avatar.js');
+  const parts = lv => LH.PARTS.map(name => ({ name, level: lv, sets: 0 }));
+  const hero = (stage, lv, cls) => ({ stage, stageName: LH.STAGES[stage], heroClass: cls || 'Titan', parts: parts(lv || 1) });
+  t('avatar renders every stage', () => {
+    for (let st = 0; st < 6; st++) { const s = AV.svg(hero(st)); assert.ok(s.startsWith('<svg') && s.endsWith('</svg>')); assert.ok(!/NaN|undefined/.test(s), 'stage ' + st); }
+    assert.strictEqual(AV.STAGE_GEAR.length, LH.STAGES.length);
+  });
+  t('avatar gear by stage', () => {
+    const has = (st, str) => AV.svg(hero(st)).includes(str);
+    assert.ok(!has(0, '#6E5B3E') && has(1, '#6E5B3E'));              // boots from Fighter
+    assert.ok(!has(1, '#8A7650') && has(2, '#8A7650'));              // plate carrier from Warrior
+    assert.ok(!has(2, 'A 0.056') && has(3, 'A 0.056'));              // helmet from Champion
+    assert.ok(!has(3, 'Q 0 0.9') && has(4, 'Q 0 0.9'));              // cape from Legend
+    assert.ok(!has(4, '#FFD54F') && has(5, '#FFD54F'));              // gold at Mythic
+  });
+  t('avatar grows with body-part levels and shows class color', () => {
+    const w = s => Math.max(...[...s.matchAll(/stroke-width="([\d.]+)"/g)].map(m => +m[1]));
+    assert.ok(w(AV.svg(hero(1, 25))) > w(AV.svg(hero(1, 1))));       // thicker arms
+    assert.ok(AV.svg(hero(1, 1, 'Ranger')).includes('#34D399'));
+  });
+}
+
 console.log(pass + ' passed');

@@ -2,14 +2,15 @@
 
 ## Status (2026-12-07)
 
-Main baseline is web 2.2. The feat/smart-progression branch adds the first conservative progression upgrade.
-This branch is not deployed or a new released version. Settings still displays baseline 2.2;
-the service-worker cache has a distinct smart-progression suffix to avoid stale scripts when deployed for testing.
-Before release, update the displayed version consistently.
-
-Read SMART_PROGRESSION.md for scope, policy and limitations. The Android companion implements the same rules.
-Locally verified: 19 JavaScript policy tests; 4,000 matching Kotlin/JavaScript decisions. Full real-planner tests run separately in CI.
-Consult actual PR checks for pass/fail. Browser/device verification remains pending.
+Main: **web 2.6** (Settings shows "Lift Hub web 2.6", service-worker cache `lifthub-2.6.0`).
+- 2.2.1: plain routines follow the 5-week block; fixed programs (templates) run as written.
+- 2.3: Hero tab (port of Android CharacterEngine: XP with PR/workout/streak bonuses, weekly streak, quests, achievements,
+  attributes, body parts, Military/Fantasy ranks, body weight log). 2.4: XP report sheet after saving a workout, weekly
+  "6 muscles to 10+ hard sets" quest (matches Android v0.17.0).
+- 2.5: smart progression (`progression.js`, see SMART_PROGRESSION.md); Android companion is in WorkoutLog v0.17.0.
+- 2.6: evolving hero avatar (`avatar.js`, SVG port of Android `HeroAvatar` in HeroScreen.kt): 6 stages of gear, body grows per body-part level, shirt = class color. Shown on the Hero card, in the header, and in the XP report on a new stage.
+The main project handoff is HANDOFF.md in the WorkoutLog repo. New features go to Android first, then here.
+Browser/device verification on an iPhone is still pending.
 
 ## Structure
 

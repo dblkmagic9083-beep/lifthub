@@ -456,8 +456,8 @@
   function header() {
     var hr = heroNow();
     var name = S.settings.name ? esc(S.settings.name) : 'Lifter';
-    $('#top').innerHTML = '<h1>LIFT <b>HUB</b></h1><div class="sub">' + name + ' · Lv ' + hr.level + ' ' + esc(hr.rank) +
-      ' · ' + hr.into + '/' + hr.need + ' XP' + (hr.streak ? ' · 🔥 ' + hr.streak + ' wk' : '') + '</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.round(100 * hr.into / hr.need) + '%"></i></div>';
+    $('#top').innerHTML = '<div class="toprow">' + LH_AVATAR.svg(hr, { width: 36, height: 52 }) + '<div style="flex:1"><h1>LIFT <b>HUB</b></h1><div class="sub">' + name + ' · Lv ' + hr.level + ' ' + esc(hr.rank) +
+      ' · ' + hr.into + '/' + hr.need + ' XP' + (hr.streak ? ' · 🔥 ' + hr.streak + ' wk' : '') + '</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.round(100 * hr.into / hr.need) + '%"></i></div></div></div>';
   }
 
   function goalSeg() {
@@ -714,12 +714,12 @@
 
   /** After a save: XP earned, level/rank/stage ups, PRs, streak, quests and achievements. */
   function xpReport(before) {
-    var r = LH.heroReport(before, heroNow());
+    var after = heroNow(), r = LH.heroReport(before, after);
     var h = '<div class="xprep"><div class="lbl">' + (r.leveledUp ? 'LEVEL UP!' : 'WORKOUT SAVED') + '</div>' +
       '<h2>' + (r.leveledUp ? 'Level ' + r.levelAfter : '+' + r.xpGained + ' XP') + '</h2>' +
       (r.leveledUp ? '<div class="acc big">+' + r.xpGained + ' XP</div>' : '') +
       (r.newRank ? '<div>New rank: <b>' + esc(r.newRank) + '</b></div>' : '') +
-      (r.newStage ? '<div>Your hero is now a <b>' + esc(r.newStage) + '</b></div>' : '') +
+      (r.newStage ? '<div class="center">' + LH_AVATAR.svg(after, { width: 90, height: 130 }) + '</div><div>Your hero is now a <b>' + esc(r.newStage) + '</b>: ' + esc(LH_AVATAR.STAGE_GEAR[after.stage].toLowerCase()) + '</div>' : '') +
       '<div class="bar" style="margin:10px 0 4px"><i style="width:' + Math.round(100 * r.into / r.need) + '%"></i></div>' +
       '<div class="dim small">' + r.into + ' / ' + r.need + ' XP to level ' + (r.levelAfter + 1) + '</div><div style="margin-top:8px">' +
       (r.newPrs ? '<div>🏆 ' + r.newPrs + ' PR' + (r.newPrs === 1 ? '' : 's') + ' (+' + r.newPrs * 100 + ' XP)</div>' : '') +
@@ -731,11 +731,14 @@
   }
   function heroCards() {
     var hr = heroNow(), name = S.settings.name ? esc(S.settings.name) : 'Lifter';
-    var h = '<div class="card hero"><div class="lbl acc">' + esc(hr.stageName.toUpperCase()) + ' · ' + esc(hr.heroClass.toUpperCase()) + '</div>' +
+    var h = '<div class="card hero"><div class="herotop">' + LH_AVATAR.svg(hr, { width: 110, height: 160 }) + '<div class="herotxt">' +
+      '<div class="lbl acc">' + esc(hr.stageName.toUpperCase()) + ' · ' + esc(hr.heroClass.toUpperCase()) + '</div>' +
       '<h2 style="margin-top:2px">' + name + '</h2><div>Level ' + hr.level + ' · ' + esc(hr.rank) + '</div>' +
+      '<div class="dim small" style="margin-top:6px">' + (hr.nextStageLevel ? 'Next form at level ' + hr.nextStageLevel + ': ' + esc(LH_AVATAR.STAGE_GEAR[hr.stage + 1].toLowerCase()) : 'Final form reached') + '</div>' +
+      '<div class="dim small">Your body grows where you train. Skip a muscle and it shows.</div></div></div>' +
       '<div class="bar" style="margin:8px 0 4px"><i style="width:' + Math.round(100 * hr.into / hr.need) + '%"></i></div>' +
       '<div class="dim small">' + hr.into + ' / ' + hr.need + ' XP to level ' + (hr.level + 1) + ' · ' + hr.xp.toLocaleString() + ' XP total' +
-      (hr.nextStageLevel ? ' · ' + LH.STAGES[hr.stage + 1] + ' at level ' + hr.nextStageLevel : '') + '</div>' +
+'</div>' +
       '<div class="stats" style="margin-top:10px">' + stat(hr.hp + '%', 'HP (recovery)') + stat(hr.streak + ' wk', 'Streak (2+ a week)') + stat(hr.prs, 'PRs') + '</div>' +
       (hr.score ? '<div class="dim small" style="margin-top:6px">Strength score ' + hr.score.score + ' (' + hr.score.level + ')</div>' : '') + '</div>';
     h += '<div class="card"><h2>Weekly quests</h2><div class="dim small">Reset Monday.</div>' + hr.quests.map(function (q) {
@@ -815,7 +818,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.5 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.6 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
