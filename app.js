@@ -18,7 +18,7 @@
       settings: { name: '', goal: 'HYPERTROPHY', minutes: 60, gear: PRESETS.Gym.slice(), dbMax: 0, kbMax: 0, bar: 45,
         lifter: { sex: null, exp: null, heightIn: null, bw: null }, split: 'AUTO', splitDay: 0 },
       workouts: [], active: null, plan: null, swapOuts: {}, lastBackup: 0,
-      notes: {}, locks: {}, measures: []
+      notes: {}, locks: {}, measures: [], routines: []
     };
   }
   var S;
@@ -122,6 +122,100 @@
     }
     save();
   }
+  // ---------- routines + program templates ----------
+  // A routine = { id, name, items: [{ exId, sets, reps, note }] }; sets/reps 0 = app decides from your goal.
+  var PROGRAMS = window.LH_PROGRAMS || [];
+  var BYNAME = {}; EX.forEach(function (e) { BYNAME[e.name.toLowerCase()] = e; });
+  var screen = null, openProg = null, rd = null; // rd = routine being edited (a copy)
+  function routineNamed(n) { return S.routines.filter(function (r) { return r.name === n; })[0]; }
+  function progRoutineName(t, d) { return t.name + ': ' + d.name; }
+  function hasProgram(t) { return t.days.every(function (d) { return !!routineNamed(progRoutineName(t, d)); }); }
+  function putRoutine(name, items, replaceId) {
+    name = String(name || '').trim().slice(0, 60);
+    if (!name || !items.length) return;
+    S.routines = S.routines.filter(function (r) { return r.id !== replaceId && r.name !== name; });
+    S.routines.push({ id: Date.now() + Math.floor(Math.random() * 1000), name: name, items: items.map(function (x) { return { exId: x.exId, sets: x.sets || 0, reps: x.reps || 0, note: x.note || '' }; }) });
+    S.routines.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+  }
+  function useProgram(t) {
+    var missing = [];
+    t.days.forEach(function (d) {
+      var items = [];
+      d.items.forEach(function (pi) {
+        var e = BYNAME[pi.ex.toLowerCase()];
+        if (e) items.push({ exId: e.id, sets: pi.sets, reps: pi.reps, note: pi.note }); else missing.push(pi.ex);
+      });
+      putRoutine(progRoutineName(t, d), items);
+    });
+    save();
+    return missing;
+  }
+  function loadRoutine(r) {
+    var items = r.items.filter(function (x) { return BY[x.exId]; });
+    S.plan = LH.fromExercises(items.map(function (x) { return BY[x.exId]; }), records(), S.settings.goal, avail(), Date.now(), lifter(),
+      items.map(function (x) { return (x.sets || x.reps || x.note) ? { sets: x.sets, reps: x.reps, note: x.note } : null; }));
+    S.plan.dayName = r.name;
+    save();
+  }
+
+  function viewPrograms() {
+    var h = '<div class="row" style="margin-bottom:8px"><button class="small ghost" data-a="scrBack">‹ Back</button><h2 style="margin:0">Program templates</h2></div>' +
+      '<div class="dim" style="margin-bottom:10px">Every template is editable. Swap exercises, adjust volume, save your own. Using one adds each day to My routines.</div>';
+    PROGRAMS.forEach(function (t, k) {
+      var open = openProg === k, added = hasProgram(t);
+      h += '<div class="card"><div data-a="progOpen" data-v="' + k + '" style="cursor:pointer"><div class="lbl acc">' + esc(t.level.toUpperCase()) + '</div>' +
+        '<h3 style="margin:2px 0">' + esc(t.name) + '</h3><div class="dim">' + esc(t.blurb) + '</div>' +
+        (added ? '<div style="color:var(--ok);margin-top:4px">In My routines</div>' : '') +
+        (open ? '' : '<div class="dim" style="margin-top:4px">' + t.days.length + ' days · tap to see the lifts</div>') + '</div>';
+      if (open) {
+        t.days.forEach(function (d) {
+          h += '<div style="margin-top:10px"><b class="acc">' + esc(d.name) + '</b>' + d.items.map(function (pi) {
+            return '<div class="row sp"><span>' + esc(pi.ex) + '</span><b>' + pi.sets + ' x ' + pi.reps + '</b></div>';
+          }).join('') + '</div>';
+        });
+        h += '<button class="pri wide" style="margin-top:12px" data-a="progUse" data-v="' + k + '">' + (added ? 'Reset to template' : 'Use program') + '</button>';
+      }
+      h += '</div>';
+    });
+    return h;
+  }
+
+  function viewRoutineEdit() {
+    var h = '<div class="row" style="margin-bottom:8px"><button class="small ghost" data-a="scrBack">‹ Back</button><h2 style="margin:0">Edit routine</h2></div>' +
+      '<label class="f">Name</label><input id="rName" value="' + esc(rd.name) + '" maxlength="60">' +
+      '<div class="dim" style="margin:6px 0 10px">Sets/reps "auto" = the app decides from your goal. Hit every rep and the weight goes up next time.</div>';
+    rd.items.forEach(function (x, i) {
+      var e = BY[x.exId]; if (!e) return;
+      function step(key, label) {
+        return '<span class="dim">' + label + '</span><button class="small ghost" data-a="rStep" data-v="' + key + '" data-i="' + i + '" data-j="-1">−</button>' +
+          '<b style="min-width:34px;display:inline-block;text-align:center">' + (x[key] ? x[key] : 'auto') + '</b>' +
+          '<button class="small ghost" data-a="rStep" data-v="' + key + '" data-i="' + i + '" data-j="1">+</button>';
+      }
+      h += '<div class="card" style="margin:8px 0"><div class="row sp"><div><h3>' + esc(e.name) + '</h3><div class="dim">' + esc(e.muscle) + '</div></div>' +
+        '<div class="row"><button class="small ghost" data-a="rMove" data-i="' + i + '" data-j="-1"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button class="small ghost" data-a="rMove" data-i="' + i + '" data-j="1"' + (i === rd.items.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button class="small ghost" data-a="rRm" data-i="' + i + '">✕</button></div></div>' +
+        '<div class="row" style="margin-top:6px;align-items:center;flex-wrap:wrap">' + step('sets', 'Sets') + step('reps', 'Reps') +
+        '<button class="small" data-a="rSwap" data-i="' + i + '">Swap</button></div>' +
+        (x.note ? '<div class="dim" style="margin-top:4px">' + esc(x.note) + '</div>' : '') + '</div>';
+    });
+    h += '<button class="wide" data-a="rAdd">+ Add exercise</button>' +
+      '<div class="row" style="margin-top:12px"><button style="flex:1" data-a="rSaveNew"' + (rd.items.length ? '' : ' disabled') + '>Save as new</button>' +
+      '<button class="pri" style="flex:1" data-a="rSave"' + (rd.items.length ? '' : ' disabled') + '>Save</button></div>';
+    return h;
+  }
+
+  function routinesCard() {
+    var h = '<div class="card"><h2>My routines</h2><button class="wide" data-a="programs">📋 Program templates (5x5, 5/3/1, PPL...)</button>';
+    if (!S.routines.length) h += '<div class="dim" style="margin-top:8px">No routines yet. Pick a program template to get started.</div>';
+    S.routines.forEach(function (r) {
+      h += '<div class="row sp" style="margin-top:8px;align-items:center"><div style="flex:1;cursor:pointer" data-a="rLoad" data-v="' + r.id + '"><b>' + esc(r.name) + '</b>' +
+        '<div class="dim">' + r.items.length + ' exercises · tap to load</div></div>' +
+        '<button class="small ghost" data-a="rEdit" data-v="' + r.id + '">✎</button><button class="small ghost" data-a="rDel" data-v="' + r.id + '">✕</button></div>';
+    });
+    return h + '</div>';
+  }
+
   function replanItem(i, exId) {
     var e = BY[exId], recs = records().filter(function (r) { return r.exerciseId === exId; });
     S.plan.items[i] = LH.planned(e, recs, S.settings.goal, avail(), Date.now(), lifter());
@@ -383,6 +477,8 @@
   function viewToday() {
     if (S.active) return viewLogger();
     if (timer) return viewTimer();
+    if (screen === 'programs') return viewPrograms();
+    if (screen === 'routine' && rd) return viewRoutineEdit();
     var st = S.settings, sp = LH.SPLITS[st.split] || LH.SPLITS.AUTO;
     var h = weeklyCard() + profileCard();
     var rec = LH.recovery(records(), Date.now());
@@ -424,10 +520,12 @@
           '<div class="row" style="margin-top:8px"><button class="small pri" data-a="lock">' + (S.plan.locked ? 'Update' : 'Lock in') + '</button>' +
           (S.plan.locked ? '<button class="small ghost" data-a="unlock">Unlock</button>' : '') + '</div></div>';
       }
+      h += '<div class="row" style="margin-bottom:8px"><button class="small ghost" data-a="planSave">Save as routine</button><button class="small ghost" data-a="planClear">Close plan</button></div>';
       h += '<div class="row"><button class="pri" style="flex:2" data-a="start">Start workout</button><button style="flex:1" data-a="gen">' + (S.plan.locked ? 'Refresh' : 'Reshuffle') + '</button></div>';
     }
     h += '</div><div class="row"><button class="ghost" style="flex:1" data-a="empty">Start empty workout</button><button style="flex:1" data-a="timer">⏱ Timed workout</button></div>';
     h += '<div class="dim" style="margin:4px 2px 0">Timed: Tabata, EMOM, AMRAP, intervals.</div>';
+    if (!S.plan) h += routinesCard();
     h += '<div class="card"><h2>Recovery</h2><div class="muscles">' + LH.MUSCLES.map(function (m) {
       return '<div><div class="row sp"><span>' + m + '</span><span class="dim">' + rec[m] + '%</span></div><div class="bar"><i style="width:' + rec[m] + '%;background:' + (rec[m] >= 80 ? 'var(--ok)' : rec[m] >= 50 ? 'var(--acc)' : 'var(--bad)') + '"></i></div></div>';
     }).join('') + '</div></div>';
@@ -613,7 +711,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.0 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.1 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -717,6 +815,41 @@
         delete S.locks[LH.routineName(S.settings.split, ud)];
         S.settings.splitDay = S.plan.splitDay; makePlan(); toast(ud.name + ' unlocked'); render(); break;
       case 'timer': timer = newTimer('TABATA'); render(); window.scrollTo(0, 0); break;
+      case 'programs': screen = 'programs'; openProg = null; render(); window.scrollTo(0, 0); break;
+      case 'scrBack': screen = screen === 'routine' && rd && rd.from === 'programs' ? 'programs' : null; rd = null; render(); window.scrollTo(0, 0); break;
+      case 'progOpen': openProg = openProg === +v ? null : +v; render(); break;
+      case 'progUse':
+        var pt = PROGRAMS[+v];
+        if (hasProgram(pt) && !confirm('Reset your ' + pt.name + ' routines back to the template? Workout history stays.')) break;
+        var miss = useProgram(pt);
+        toast(pt.days.length + ' routines added to My routines' + (miss.length ? ' (skipped: ' + miss.join(', ') + ')' : ''));
+        screen = null; render(); window.scrollTo(0, 0); break;
+      case 'rLoad': var lr = S.routines.filter(function (r) { return r.id === +v; })[0]; if (lr) { loadRoutine(lr); render(); window.scrollTo(0, 0); } break;
+      case 'rDel':
+        var dr = S.routines.filter(function (r) { return r.id === +v; })[0];
+        if (dr && confirm('Delete ' + dr.name + '? Your workout history stays.')) { S.routines = S.routines.filter(function (r) { return r !== dr; }); save(); render(); }
+        break;
+      case 'rEdit':
+        var er = S.routines.filter(function (r) { return r.id === +v; })[0];
+        if (er) { rd = JSON.parse(JSON.stringify(er)); screen = 'routine'; render(); window.scrollTo(0, 0); }
+        break;
+      case 'rStep': rd.items[i][v] = Math.max(0, Math.min(v === 'sets' ? 10 : 60, (rd.items[i][v] || 0) + j)); render(); break;
+      case 'rMove': var k2 = i + j; if (k2 >= 0 && k2 < rd.items.length) { var tm = rd.items[k2]; rd.items[k2] = rd.items[i]; rd.items[i] = tm; } render(); break;
+      case 'rRm': rd.items.splice(i, 1); render(); break;
+      case 'rSwap': pickExercise('Swap ' + BY[rd.items[i].exId].name, EX, 'rSwapDo', i); break;
+      case 'rSwapDo': rd.items[i].exId = +v; closeSheet(); render(); break;
+      case 'rAdd': pickExercise('Add exercise', EX, 'rAddDo'); break;
+      case 'rAddDo': rd.items.push({ exId: +v, sets: 3, reps: 10, note: '' }); closeSheet(); render(); break;
+      case 'rSave': putRoutine(rd.name, rd.items, rd.id); save(); toast('Routine saved'); rd = null; screen = null; render(); break;
+      case 'rSaveNew':
+        var nn = prompt('Name for the new routine', rd.name + ' (mine)');
+        if (nn && nn.trim()) { putRoutine(nn, rd.items, null); save(); toast('Saved as ' + nn.trim()); rd = null; screen = null; render(); }
+        break;
+      case 'planSave':
+        var pn = prompt('Name this routine', S.plan.dayName || 'My routine');
+        if (pn && pn.trim()) { putRoutine(pn, S.plan.items.map(function (x) { return { exId: x.exId, sets: 0, reps: 0, note: '' }; }), null); save(); toast('Saved to My routines'); render(); }
+        break;
+      case 'planClear': S.plan = null; save(); render(); break;
       case 'swap':
         var opts = LH.swapOptions(S.plan, i, EX, avail());
         if (!opts.length) { toast('No other exercise for that muscle with your gear'); break; }
@@ -861,6 +994,7 @@
       save(); return;
     }
     if (el.dataset.in === 'minutes') { S.settings.minutes = +el.value; el.previousElementSibling.querySelector('b').textContent = el.value; save(); return; }
+    if (el.id === 'rName' && rd) { rd.name = el.value; return; }
     if (el.dataset.in === 'name') { S.settings.name = el.value.slice(0, 30); save(); header(); return; }
     if (el.dataset.in === 'dbMax' || el.dataset.in === 'kbMax') { S.settings[el.dataset.in] = Math.max(0, num(el.value) || 0); S.plan = null; save(); return; }
   });

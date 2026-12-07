@@ -203,8 +203,10 @@
   }
 
   // ---- Progression (double progression, deload-aware) ----
-  function prescribe(e, history, goal, a, now, lifter) {
-    var range = repRange(goal, e.compound), n = setsFor(goal, e.compound), loaded = e.gear.length > 0;
+  // target = { sets, reps } from a routine/program (straight sets; all reps done -> weight goes up). 0/missing = goal default.
+  function prescribe(e, history, goal, a, now, lifter, target) {
+    var range = target && target.reps > 0 ? [target.reps, target.reps] : repRange(goal, e.compound);
+    var n = target && target.sets > 0 ? target.sets : setsFor(goal, e.compound), loaded = e.gear.length > 0;
     var bySession = {};
     history.forEach(function (r) { (bySession[r.workoutId] = bySession[r.workoutId] || []).push(r); });
     var sessions = Object.keys(bySession).map(function (k) { return bySession[k]; })
@@ -260,9 +262,10 @@
 
   function rng(seed) { var s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  function planned(e, recs, goal, a, now, lifter) {
-    var p = prescribe(e, recs, goal, a, now, lifter);
-    return { exId: e.id, sets: p.sets, rest: restFor(goal, e.compound), note: p.note };
+  function planned(e, recs, goal, a, now, lifter, target) {
+    var p = prescribe(e, recs, goal, a, now, lifter, target);
+    var note = target && target.note ? p.note + '. ' + target.note : p.note;
+    return { exId: e.id, sets: p.sets, rest: restFor(goal, e.compound), note: note };
   }
 
   // ---- Training splits (Splits.kt) ----
@@ -357,11 +360,13 @@
   }
 
   /** A plan from a fixed list (locked split day): fresh weights from your history. */
-  function fromExercises(list, records, goal, a, now, lifter) {
+  function fromExercises(list, records, goal, a, now, lifter, targets) {
+    var items = list.map(function (e, i) {
+      return planned(e, records.filter(function (r) { return r.exerciseId === e.id; }), goal, a, now, lifter, targets ? targets[i] : null);
+    });
     var mins = 0;
-    list.forEach(function (e) { mins += minutesFor(goal, e.compound); });
-    return { goal: goal, minutes: Math.round(mins), dayName: null, splitDay: -1, locked: false,
-      items: list.map(function (e) { return planned(e, records.filter(function (r) { return r.exerciseId === e.id; }), goal, a, now, lifter); }) };
+    items.forEach(function (it) { mins += it.sets.length * (40 + it.rest) / 60; });
+    return { goal: goal, minutes: Math.round(mins), dayName: null, splitDay: -1, locked: false, items: items };
   }
 
   function swapOptions(plan, index, all, a) {

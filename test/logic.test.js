@@ -80,4 +80,24 @@ t('supersets', () => {
   assert.deepStrictEqual(LH.supersetLabels(it), { 0: 'A1', 1: 'A2' }); assert.deepStrictEqual(LH.supersetLabels([{ ss: 1 }, {}]), {});
 });
 t('inches', () => { assert.strictEqual(LH.parseInches(' 34.5'), 34.5); assert.strictEqual(LH.parseInches('0'), null); });
+const P = require('../programs.js');
+t('programs: 8 templates, every lift in seed, no repeats in a day', () => {
+  assert.strictEqual(P.length, 8);
+  P.forEach(p => p.days.forEach(d => {
+    d.items.forEach(i => { assert.ok(byName(i.ex), p.name + ': ' + i.ex); assert.ok(i.sets >= 1 && i.reps >= 1); });
+    assert.strictEqual(new Set(d.items.map(i => i.ex)).size, d.items.length, p.name + ' ' + d.name);
+  }));
+});
+t('5x5 target: all reps done -> +10', () => {
+  const e = byName('Barbell Back Squat'), h = [1, 2, 3, 4, 5].map(() => ({ workoutId: 1, start: now - 2 * 864e5, w: 185, reps: 5, rpe: 8, exerciseId: e.id }));
+  const p = LH.prescribe(e, h, 'HYPERTROPHY', gym, now, man, { sets: 5, reps: 5 });
+  assert.strictEqual(p.sets.length, 5); assert.ok(p.sets.every(s => s.w === 195 && s.r === 5));
+  const m = h.map((r, i) => Object.assign({}, r, { reps: i < 2 ? 5 : 4 }));
+  assert.ok(LH.prescribe(e, m, 'HYPERTROPHY', gym, now, man, { sets: 5, reps: 5 }).sets.every(s => s.w === 185 && s.r === 5));
+});
+t('fromExercises with targets + note', () => {
+  const p = LH.fromExercises([byName('Barbell Back Squat'), byName('Leg Press')], [], 'STRENGTH', gym, now, man, [{ sets: 3, reps: 5, note: 'Hi' }, null]);
+  assert.strictEqual(p.items[0].sets.length, 3); assert.ok(p.items[0].note.endsWith('Hi'));
+  assert.strictEqual(p.items[1].sets.length, 4); // no target -> goal default
+});
 console.log(pass + ' passed');
