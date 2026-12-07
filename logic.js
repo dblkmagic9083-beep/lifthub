@@ -469,10 +469,73 @@
     };
   }
 
+  // ---- Achievements (Android v0.18 CharacterEngine.achievements): 46 tiers; streak and lift clubs use best-ever ----
+  var OVER_9000 = "IT'S OVER 9,000!!!";
+  function bestStreak(workouts) {
+    var weeks = {}; workouts.forEach(function (w) { var k = weekStart(w.start); weeks[k] = (weeks[k] || 0) + 1; });
+    var strong = Object.keys(weeks).filter(function (k) { return weeks[k] >= 2; }).map(Number).sort(function (a, b) { return a - b; });
+    var best = 0, run = 0, prev = null;
+    strong.forEach(function (wk) { run = prev != null && weekStart(prev + 8 * DAY) === wk ? run + 1 : 1; if (run > best) best = run; prev = wk; });
+    return best;
+  }
+  function setsQuestWeeks(records) {
+    var byWeek = {}; records.forEach(function (r) { var k = weekStart(r.start); (byWeek[k] = byWeek[k] || []).push(r); });
+    return Object.keys(byWeek).filter(function (k) { return setsQuestProgress(byWeek[k], +k + 6 * DAY + 23 * HOUR) >= SETS_QUEST_MUSCLES; }).length;
+  }
+  var CLUB_LIFTS = { SQUAT: ['Barbell Back Squat'], BENCH: ['Barbell Bench Press'], DEADLIFT: ['Conventional Deadlift', 'Sumo Deadlift', 'Trap Bar Deadlift'], PRESS: ['Overhead Press'] };
+  var LIFT_LABEL = { SQUAT: 'Back squat', BENCH: 'Bench press', DEADLIFT: 'Deadlift', PRESS: 'Overhead press' };
+  function bestE1rm(records, lift) {
+    var best = 0; records.forEach(function (r) { if (CLUB_LIFTS[lift].indexOf(r.name) < 0) return; var e = epley(r.w || 0, r.reps || 0); if (e != null && e > best) best = e; });
+    return best;
+  }
+  function clubScale(lift, sex) { return sex === 'FEMALE' ? STD.FEMALE.INTERMEDIATE[lift] / STD.MALE.INTERMEDIATE[lift] : 1; }
+  function xs(v) { return String(v) + 'x'; }
+  /** workouts: [{ start, vol, note }]; opts: { bw, sex }. */
+  function achievementsFor(records, workouts, weighIns, parts, stage, prs, opts) {
+    var out = []; function add(t, d, u) { out.push({ title: t, detail: d, unlocked: !!u }); }
+    var n = workouts.length;
+    [[1, 'First Blood'], [10, 'Regular'], [25, 'Committed'], [50, 'Veteran'], [100, 'Centurion'], [250, 'Lifer'], [500, 'Iron Legend']]
+      .forEach(function (a) { add(a[1], a[0] === 1 ? 'Finish your first workout' : 'Finish ' + a[0] + ' workouts', n >= a[0]); });
+    var streak = bestStreak(workouts);
+    [[4, 'Iron Month'], [8, 'Two Months Strong'], [12, 'Quarter Strong'], [26, 'Half-Year Hard'], [52, 'Year of Iron']]
+      .forEach(function (a) { add(a[1], a[0] + '-week streak, 2+ workouts every week', streak >= a[0]); });
+    var qw = setsQuestWeeks(records);
+    [[1, 'Volume Dialed'], [4, 'Dialed In'], [12, 'Textbook Training']]
+      .forEach(function (a) { add(a[1], 'Clear the hard-sets quest in ' + a[0] + ' week' + (a[0] === 1 ? '' : 's'), qw >= a[0]); });
+    [[1, 'Record Breaker'], [10, 'PR Hunter'], [25, 'PR Machine'], [50, 'PR Collector'], [100, 'PR Legend']]
+      .forEach(function (a) { add(a[1], a[0] === 1 ? 'Beat a previous best weight' : 'Set ' + a[0] + ' PRs', prs >= a[0]); });
+    var bw = opts.bw, best = {}; Object.keys(CLUB_LIFTS).forEach(function (l) { best[l] = bestE1rm(records, l); });
+    [['BENCH', 1.0, 'Bodyweight Bench'], ['BENCH', 1.5, 'Bench Boss'], ['SQUAT', 1.5, 'Squat Standard'], ['SQUAT', 2.0, 'Double Squat'],
+      ['DEADLIFT', 2.0, 'Double Deadlift'], ['DEADLIFT', 2.5, 'Deadlift Beast'], ['PRESS', 0.75, 'Overhead Strong'], ['PRESS', 1.0, 'Bodyweight Press']]
+      .forEach(function (c) {
+        var need = c[1] * clubScale(c[0], opts.sex);
+        var label = opts.sex === 'FEMALE' ? xs(Math.floor(need * 100) / 100) : xs(c[1]);
+        add(c[2], LIFT_LABEL[c[0]] + ' ' + label + ' body weight (est. 1RM)', bw > 0 && best[c[0]] >= need * bw);
+      });
+    add('1,000 lb Club', 'Squat + bench + deadlift est. 1RMs total 1,000 lb', best.SQUAT + best.BENCH + best.DEADLIFT >= 1000);
+    var lifetime = workouts.reduce(function (a, w) { return a + (w.vol || 0); }, 0);
+    [[100000, 'Six Figures'], [500000, 'Half a Million'], [1000000, 'Millionaire'], [5000000, 'Five Million']]
+      .forEach(function (a) { add(a[1], 'Move ' + a[0].toLocaleString('en-US') + ' lb in total', lifetime >= a[0]); });
+    STAGES.slice(1).forEach(function (name, i) { add(name + ' Form', 'Reach level ' + STAGE_LEVELS[i + 1] + ': ' + STAGE_GEAR[i + 1].toLowerCase(), stage >= i + 1); });
+    add('Balanced', 'Every body part at level 5', parts.every(function (p) { return p.level >= 5; }));
+    add('Complete Athlete', 'Every body part at level 10', parts.every(function (p) { return p.level >= 10; }));
+    var maxVolume = Math.max.apply(null, [0].concat(workouts.map(function (w) { return w.vol || 0; })));
+    add(OVER_9000, 'Move more than 9,000 lb in one workout', maxVolume > 9000);
+    add('Twenty Thousand', 'Move 20,000 lb in one workout', maxVolume >= 20000);
+    var timed = workouts.filter(function (w) { return w.note && timerKey(w.note) != null; }).length;
+    add('On the Clock', 'Finish a timed workout (Tabata, EMOM, AMRAP, intervals)', timed >= 1);
+    add('Interval Addict', 'Finish 10 timed workouts', timed >= 10);
+    add('Weigh-In Discipline', 'Log body weight 7 times', weighIns.length >= 7);
+    add('Scale Regular', 'Log body weight 30 times', weighIns.length >= 30);
+    return out;
+  }
+  var STAGE_GEAR = ['PT shirt and shorts', 'Uniform, boots, hand wraps', 'Plate carrier, patrol cap',
+    'Helmet with NODs, aura', 'Cape and radio', 'Gold-trimmed gear, NODs down and glowing'];
+
   /**
    * records: working-set records (oldest first, need name/muscle/secondary/exerciseId/start/w/reps);
    * workouts: [{ start, vol }]; weighIns: ['YYYY-MM-DD', ...] body weight log days; patterns: { exerciseId: pattern };
-   * opts: { goal, rankStyle, bw }.
+   * workouts: [{ start, vol, note }]; opts: { goal, rankStyle, bw, sex }.
    */
   function hero(records, workouts, weighIns, patterns, opts, now) {
     opts = opts || {};
@@ -523,23 +586,7 @@
     var partSets = {}; records.forEach(function (r) { var p = partOf(r.muscle); if (p) partSets[p] = (partSets[p] || 0) + 1; });
     var parts = PARTS.map(function (p) { var s = partSets[p] || 0; return { name: p, level: 1 + Math.floor(Math.sqrt(s)), sets: s }; });
 
-    var maxVolume = Math.max.apply(null, [0].concat(workouts.map(function (w) { return w.vol || 0; })));
-    function ratio(lift) { var l = score && score.lifts.filter(function (x) { return x.lift === lift; })[0]; return l ? l.ratio : 0; }
-    var n = workouts.length;
-    var achievements = [
-      ['First Blood', 'Finish your first workout', n >= 1],
-      ['Regular', 'Finish 10 workouts', n >= 10],
-      ['Veteran', 'Finish 50 workouts', n >= 50],
-      ['Centurion', 'Finish 100 workouts', n >= 100],
-      ['Record Breaker', 'Beat a previous best weight', prs >= 1],
-      ['PR Machine', 'Set 25 PRs', prs >= 25],
-      ['Ten Thousand', 'Move 10,000 lb in one workout', maxVolume >= 10000],
-      ['Iron Month', '4-week streak, 2+ workouts every week', streak >= 4],
-      ['Bodyweight Bench', 'Bench your body weight (est. 1RM)', ratio('Bench') >= 1],
-      ['Double Deadlift', 'Deadlift 2x body weight (est. 1RM)', ratio('Deadlift') >= 2],
-      ['Weigh-In Discipline', 'Log body weight 7 times', weighIns.length >= 7],
-      ['Mythic', 'Reach level 50', lv.level >= 50]
-    ].map(function (a) { return { title: a[0], detail: a[1], unlocked: a[2] }; });
+    var achievements = achievementsFor(records, workouts, weighIns, parts, stage, prs, opts);
 
     var weekRecs = records.filter(function (r) { return r.start >= thisWeek; });
     var legDays = {}; weekRecs.forEach(function (r) { if (partOf(r.muscle) === 'Legs') legDays[r.workoutId] = 1; });
@@ -827,7 +874,7 @@
     lifterComplete: lifterComplete, oneRepMax: oneRepMax, workingWeight: workingWeight, ratio: ratio, guess: guess, perHand: perHand,
     loadedBar: loadedBar, plateLoad: plateLoad, plateLine: plateLine, warmupPlan: warmupPlan, warmupsFor: warmupsFor,
     epley: epley, personalRecords: personalRecords, levelFrom: levelFrom, xpForLevel: xpForLevel, rankFor: rankFor,
-    hero: hero, heroReport: heroReport, setsQuestProgress: setsQuestProgress, SETS_QUEST: SETS_QUEST, strengthScore: strengthScore, partOf: partOf, STAGES: STAGES, PARTS: PARTS,
+    hero: hero, heroReport: heroReport, bestStreak: bestStreak, setsQuestWeeks: setsQuestWeeks, OVER_9000: OVER_9000, setsQuestProgress: setsQuestProgress, SETS_QUEST: SETS_QUEST, strengthScore: strengthScore, partOf: partOf, STAGES: STAGES, PARTS: PARTS,
     volume: volume, effortLabel: effortLabel, nextEffort: nextEffort,
     SPLITS: SPLITS, splitDay: splitDay, routineName: routineName, fromExercises: fromExercises,
     TIMER: TIMER, phases: phases, totalSeconds: totalSeconds, phaseAt: phaseAt, timerSummary: timerSummary,

@@ -68,12 +68,12 @@
   /** The character sheet (Android CharacterEngine port). Body weight = latest weigh-in, else the lifter profile. */
   function heroNow() {
     var ws = S.workouts.map(function (w) {
-      var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); }); return { start: w.start, vol: vol };
+      var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); }); return { start: w.start, vol: vol, note: w.note || '' };
     });
     var wi = S.weighIns.slice().sort(function (a, b) { return a.day < b.day ? -1 : 1; });
     var bw = wi.length ? wi[wi.length - 1].lb : S.settings.lifter.bw;
     return LH.hero(records(), ws, wi.map(function (x) { return x.day; }), PATTERN,
-      { goal: S.settings.goal, rankStyle: S.settings.rankStyle, bw: bw }, Date.now());
+      { goal: S.settings.goal, rankStyle: S.settings.rankStyle, bw: bw, sex: S.settings.lifter.sex }, Date.now());
   }
 
   // ---------- rest timer (on screen; iPhone web apps can't alarm with the screen off) ----------
@@ -753,11 +753,15 @@
       return '<div class="row sp"><span>' + p.name + '</span><span><b>Lv ' + p.level + '</b> <span class="dim small">' + p.sets + ' sets</span></span></div>';
     }).join('') + '</div></div>';
     var got = hr.achievements.filter(function (a) { return a.unlocked; }).length;
-    h += '<div class="card"><h2>Achievements <span class="dim">' + got + '/' + hr.achievements.length + '</span></h2><div class="ach">' + hr.achievements.map(function (a) {
+    // Unlocked first, then the next 6 to chase; the rest behind "Show all" (same as Android).
+    var sorted = hr.achievements.filter(function (a) { return a.unlocked; }).concat(hr.achievements.filter(function (a) { return !a.unlocked; }));
+    var shown = achAll ? sorted : sorted.slice(0, got + 6);
+    h += '<div class="card"><h2>Achievements <span class="dim">' + got + '/' + hr.achievements.length + '</span></h2><div class="ach">' + shown.map(function (a) {
       return '<div class="' + (a.unlocked ? 'on' : '') + '"><b>' + (a.unlocked ? '🏅 ' : '🔒 ') + esc(a.title) + '</b><div class="dim small">' + esc(a.detail) + '</div></div>';
-    }).join('') + '</div></div>';
+    }).join('') + '</div>' + (sorted.length > got + 6 ? '<button class="small ghost" style="margin-top:8px" data-a="achAll">' + (achAll ? 'Show less' : 'Show all ' + sorted.length) + '</button>' : '') + '</div>';
     return h;
   }
+  var achAll = false;
   function weighInCard() {
     var wi = S.weighIns.slice().sort(function (a, b) { return a.day < b.day ? -1 : 1; });
     var pts = wi.map(function (m) { return { t: new Date(m.day + 'T12:00:00').getTime(), v: m.lb }; });
@@ -818,7 +822,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.6 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.7 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -1065,6 +1069,7 @@
         S.measures = S.measures.filter(function (m) { return !(m.day === dd && m.kind === mKind); });
         S.measures.push({ day: dd, kind: mKind, v: mv }); save(); toast(mKind + ' saved'); render(); break;
       case 'closeSheet': closeSheet(); break;
+      case 'achAll': achAll = !achAll; render(); break;
       case 'rankStyle': S.settings.rankStyle = v === 'fantasy' ? 'fantasy' : 'military'; save(); render(); break;
       case 'bwSave':
         var bv = num($('#bwIn').value);

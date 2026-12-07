@@ -249,4 +249,38 @@ t('plain routine follows 5-week block', () => {
   });
 }
 
+// ---- 2.7: 46 tiered achievements (Android v0.18 AchievementsTest, same cases) ----
+{
+  const D = 864e5, hn = LH.weekStart(Date.UTC(2026, 11, 9, 12)) + 3 * D + 12 * 36e5;
+  const r = (t, name, w, reps, muscle, ex) => ({ start: t, exerciseId: ex || 1, name, muscle: muscle || 'Chest', secondary: '', w, reps, workoutId: 1 });
+  const W = (t, vol, note) => ({ start: t, vol: vol || 0, note: note || '' });
+  const H = (recs, wk, wi, opts) => LH.hero(recs || [], wk || [], wi || [], {}, opts || {}, hn);
+  const un = h => new Set(h.achievements.filter(a => a.unlocked).map(a => a.title));
+  t('achievements: 46, unique, none at start', () => {
+    const a = H().achievements; assert.strictEqual(a.length, 46); assert.strictEqual(new Set(a.map(x => x.title)).size, 46); assert.ok(a.every(x => !x.unlocked));
+  });
+  t("IT'S OVER 9,000!!! unlocks above 9,000", () => {
+    assert.ok(!un(H([], [W(hn - D, 9000)])).has(LH.OVER_9000));
+    const u = un(H([], [W(hn - D, 9001)])); assert.ok(u.has("IT'S OVER 9,000!!!")); assert.ok(!u.has('Twenty Thousand'));
+  });
+  t('best streak never re-locks', () => {
+    const old = [0, 1, 2, 3].flatMap(k => { const t0 = hn - (20 + 7 * k) * D; return [W(t0), W(t0 + 5 * 36e5)]; });
+    assert.strictEqual(LH.bestStreak(old), 4); const h = H([], old); assert.strictEqual(h.streak, 0); assert.ok(un(h).has('Iron Month'));
+  });
+  t('lift clubs use body weight, scaled for women', () => {
+    const b = [r(hn - D, 'Barbell Bench Press', 100, 1)], wk = [W(hn - D)];
+    assert.ok(!un(H(b, wk, [], { bw: 150 })).has('Bodyweight Bench'));
+    assert.ok(un(H(b, wk, [], { bw: 150, sex: 'FEMALE' })).has('Bodyweight Bench'));
+    assert.ok(!un(H(b, wk)).has('Bodyweight Bench'));
+  });
+  t('1,000 lb club and timed workouts', () => {
+    const recs = [r(hn - D, 'Barbell Back Squat', 400, 1), r(hn - D, 'Barbell Bench Press', 250, 1), r(hn - D, 'Conventional Deadlift', 350, 1)];
+    const u = un(H(recs, [W(hn - D, 0, 'Tabata 20/10 x8, 4 exercises (19 min)')])); assert.ok(u.has('1,000 lb Club')); assert.ok(u.has('On the Clock'));
+  });
+  t('sets quest weeks', () => {
+    const recs = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes'].flatMap((m, i) => [...Array(10)].map(() => r(hn - D, 'X', 100, 8, m, i)));
+    assert.strictEqual(LH.setsQuestWeeks(recs), 1); assert.ok(un(H(recs, [W(hn - D)])).has('Volume Dialed'));
+  });
+}
+
 console.log(pass + ' passed');
