@@ -283,4 +283,28 @@ t('plain routine follows 5-week block', () => {
   });
 }
 
+// ---- 2.8: fantasy outfit set (Android v0.19.0 FantasyTest) ----
+{
+  const AV = require('../avatar.js');
+  const parts = LH.PARTS.map(name => ({ name, level: 1, sets: 0 }));
+  t('fantasy flag follows rank style', () => {
+    const now = Date.UTC(2026, 11, 9);
+    assert.strictEqual(LH.hero([], [], [], {}, { rankStyle: 'fantasy' }, now).fantasy, true);
+    assert.strictEqual(LH.hero([], [], [], {}, { rankStyle: 'military' }, now).fantasy, false);
+    assert.ok(LH.hero([], [], [], {}, { rankStyle: 'fantasy' }, now).achievements.find(a => a.title === 'Fighter Form').detail.includes('leather boots'));
+  });
+  t('fantasy outfit swaps military gear at every stage', () => {
+    assert.strictEqual(AV.STAGE_GEAR_FANTASY.length, AV.STAGE_GEAR.length);
+    for (let st = 0; st < 6; st++) {
+      const m = AV.svg({ stage: st, heroClass: 'Titan', parts }), f = AV.svg({ stage: st, heroClass: 'Titan', parts, fantasy: true });
+      assert.ok(!/NaN|undefined/.test(f)); assert.notStrictEqual(m, f.replace(/av[a-z0-9]{6}/g, '')); // differs
+      assert.ok(!f.includes('#8A7650'), 'no plate carrier in fantasy, stage ' + st);              // Coyote
+    }
+    assert.ok(AV.svg({ stage: 2, parts, fantasy: true }).includes('#7A5230'));                     // leather
+    assert.ok(AV.svg({ stage: 3, parts, fantasy: true }).includes('#8C9099'));                     // chainmail
+    assert.ok(AV.svg({ stage: 4, parts, fantasy: true }).includes('#C9A44C'));                     // brass sword hilt
+    assert.ok(!AV.svg({ stage: 4, parts, fantasy: true }).includes('#9A9AA3'));                    // no radio whip
+  });
+}
+
 console.log(pass + ' passed');

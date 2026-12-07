@@ -719,7 +719,7 @@
       '<h2>' + (r.leveledUp ? 'Level ' + r.levelAfter : '+' + r.xpGained + ' XP') + '</h2>' +
       (r.leveledUp ? '<div class="acc big">+' + r.xpGained + ' XP</div>' : '') +
       (r.newRank ? '<div>New rank: <b>' + esc(r.newRank) + '</b></div>' : '') +
-      (r.newStage ? '<div class="center">' + LH_AVATAR.svg(after, { width: 90, height: 130 }) + '</div><div>Your hero is now a <b>' + esc(r.newStage) + '</b>: ' + esc(LH_AVATAR.STAGE_GEAR[after.stage].toLowerCase()) + '</div>' : '') +
+      (r.newStage ? '<div class="center">' + LH_AVATAR.svg(after, { width: 90, height: 130 }) + '</div><div>Your hero is now a <b>' + esc(r.newStage) + '</b>: ' + esc(LH_AVATAR.stageGear(after.fantasy)[after.stage].toLowerCase()) + '</div>' : '') +
       '<div class="bar" style="margin:10px 0 4px"><i style="width:' + Math.round(100 * r.into / r.need) + '%"></i></div>' +
       '<div class="dim small">' + r.into + ' / ' + r.need + ' XP to level ' + (r.levelAfter + 1) + '</div><div style="margin-top:8px">' +
       (r.newPrs ? '<div>🏆 ' + r.newPrs + ' PR' + (r.newPrs === 1 ? '' : 's') + ' (+' + r.newPrs * 100 + ' XP)</div>' : '') +
@@ -734,7 +734,7 @@
     var h = '<div class="card hero"><div class="herotop">' + LH_AVATAR.svg(hr, { width: 110, height: 160 }) + '<div class="herotxt">' +
       '<div class="lbl acc">' + esc(hr.stageName.toUpperCase()) + ' · ' + esc(hr.heroClass.toUpperCase()) + '</div>' +
       '<h2 style="margin-top:2px">' + name + '</h2><div>Level ' + hr.level + ' · ' + esc(hr.rank) + '</div>' +
-      '<div class="dim small" style="margin-top:6px">' + (hr.nextStageLevel ? 'Next form at level ' + hr.nextStageLevel + ': ' + esc(LH_AVATAR.STAGE_GEAR[hr.stage + 1].toLowerCase()) : 'Final form reached') + '</div>' +
+      '<div class="dim small" style="margin-top:6px">' + (hr.nextStageLevel ? 'Next form at level ' + hr.nextStageLevel + ': ' + esc(LH_AVATAR.stageGear(hr.fantasy)[hr.stage + 1].toLowerCase()) : 'Final form reached') + '</div>' +
       '<div class="dim small">Your body grows where you train. Skip a muscle and it shows.</div></div></div>' +
       '<div class="bar" style="margin:8px 0 4px"><i style="width:' + Math.round(100 * hr.into / hr.need) + '%"></i></div>' +
       '<div class="dim small">' + hr.into + ' / ' + hr.need + ' XP to level ' + (hr.level + 1) + ' · ' + hr.xp.toLocaleString() + ' XP total' +
@@ -822,7 +822,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.7 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.8 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -1138,6 +1138,11 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.active) render(); else drawRest(); } });
 
   render();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(function () { });
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // A new version takes over in the background; reload once so the phone shows it right away (no second refresh needed).
+    var hadSw = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSw && !reloaded && !S.active) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () { });
+  }
   window.__LH = { state: function () { return S; }, render: render };
 })();
