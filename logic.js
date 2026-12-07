@@ -93,8 +93,11 @@
   }
 
   /** Fraction of body weight for a novice man, or null when a guess makes no sense. */
+  // Lifts the general rules would load wrong (same table as the Android app's StartingWeight.NAMED).
+  var NAMED = {"Pause Squat": 0.45, "Good Morning": 0.3, "Push Press": 0.35, "Barbell Lunge": 0.3, "Barbell Shrug": 0.5, "Hang Power Clean": 0.3, "Landmine Row": 0.25, "Arnold Press": 0.1, "Dumbbell Pullover": 0.12, "Incline Dumbbell Curl": 0.05, "Concentration Curl": 0.05, "Dumbbell Skull Crusher": 0.05, "Dumbbell Kickback": 0.04, "Dumbbell Front Raise": 0.04, "Dumbbell Shrug": 0.25, "Single-Leg Romanian Deadlift": 0.1, "Dumbbell Snatch": 0.12, "Dumbbell Floor Press": 0.15, "Renegade Row": 0.08, "Zottman Curl": 0.05, "Cable Lateral Raise": 0.05, "Low-to-High Cable Fly": 0.1, "Cable Glute Kickback": 0.07, "Pallof Press": 0.1, "Cable Crunch": 0.25, "Single-Arm Cable Row": 0.2, "Smith Machine Shoulder Press": 0.25, "Leg Press Calf Raise": 0.7, "Single-Leg Leg Press": 0.45, "Wide-Grip Seated Row": 0.35, "Incline Machine Press": 0.35, "EZ Bar Preacher Curl": 0.15, "EZ Bar Reverse Curl": 0.12, "Kettlebell Single-Arm Row": 0.15, "Kettlebell Windmill": 0.06};
   function ratio(e) {
     var primary = e.gear[0]; if (!primary) return null;
+    if (NAMED[e.name] != null) return NAMED[e.name];
     var iso = !e.compound, p = e.pattern;
     switch (primary) {
       case 'barbell':
@@ -262,38 +265,103 @@
     return { exId: e.id, sets: p.sets, rest: restFor(goal, e.compound), note: p.note };
   }
 
-  /** Compound lifts first, then accessories, for the freshest muscles, with your gear, inside the time budget. */
-  function generate(all, records, goal, minutes, a, now, seed, swapOuts, lifter) {
+  // ---- Training splits (Splits.kt) ----
+  var SLOT = {
+    SQUAT: ['squat', 'squat_machine'], HINGE: ['hinge', 'hip_thrust'], SINGLE_LEG: ['lunge', 'squat_machine', 'squat'],
+    PUSH_H: ['push_h', 'push_incline', 'dip'], PUSH_V: ['push_v'], PULL_V: ['pull_v'], PULL_H: ['pull_h']
+  };
+  var UPPER = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps'], LOWER = ['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Core'];
+  function day(name, muscles, slots) { return { name: name, muscles: muscles, slots: slots }; }
+  var SPLITS = {
+    AUTO: { label: 'Auto', blurb: 'Trains whatever muscles are most recovered', days: [] },
+    FULL_BODY: { label: 'Full Body', blurb: '3 days a week, every muscle each day (A / B / C)', days: [
+      day('Full Body A', MUSCLES, [SLOT.SQUAT, SLOT.PUSH_H, SLOT.PULL_V]),
+      day('Full Body B', MUSCLES, [SLOT.HINGE, SLOT.PUSH_V, SLOT.PULL_H]),
+      day('Full Body C', MUSCLES, [SLOT.SINGLE_LEG, SLOT.PUSH_H, SLOT.PULL_H])] },
+    UPPER_LOWER: { label: 'Upper / Lower', blurb: '4 days a week, alternating upper and lower body', days: [
+      day('Upper A', UPPER, [SLOT.PUSH_H, SLOT.PULL_V, SLOT.PUSH_V]), day('Lower A', LOWER, [SLOT.SQUAT, SLOT.HINGE]),
+      day('Upper B', UPPER, [SLOT.PUSH_V, SLOT.PULL_H, SLOT.PUSH_H]), day('Lower B', LOWER, [SLOT.HINGE, SLOT.SINGLE_LEG])] },
+    PPL: { label: 'Push / Pull / Legs', blurb: '3 or 6 days a week: chest-shoulders-triceps, back-biceps, legs', days: [
+      day('Push', ['Chest', 'Shoulders', 'Triceps'], [SLOT.PUSH_H, SLOT.PUSH_V]),
+      day('Pull', ['Back', 'Biceps'], [SLOT.PULL_V, SLOT.PULL_H]),
+      day('Legs', LOWER, [SLOT.SQUAT, SLOT.HINGE])] }
+  };
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function splitDay(key, index) { var d = (SPLITS[key] || SPLITS.AUTO).days; return d.length ? d[mod(index, d.length)] : null; }
+  function routineName(key, d) { return SPLITS[key].label + ': ' + d.name; }
+
+  /**
+   * Compound lifts first, then accessories, for the freshest muscles, with your gear, inside the time budget.
+   * With a split day: only that day's muscles, its big-lift slots filled first, every muscle of the day covered.
+   */
+  function generate(all, records, goal, minutes, a, now, seed, swapOuts, lifter, sday, dayIndex) {
     swapOuts = swapOuts || {};
     var rec = recovery(records, now), done = {};
     records.forEach(function (r) { done[r.exerciseId] = true; });
     var styles = stylesFor(goal);
     var pool = all.filter(function (e) {
-      return !e.excluded && e.pattern && isAvailable(e, a) && e.styles.split('').some(function (c) { return styles.indexOf(c) >= 0; });
+      return !e.excluded && e.pattern && isAvailable(e, a) && e.styles.split('').some(function (c) { return styles.indexOf(c) >= 0; }) &&
+        (!sday || sday.muscles.indexOf(e.muscle) >= 0);
     });
     var rand = rng(seed == null ? now : seed), jitter = {};
     pool.forEach(function (e) { jitter[e.id] = Math.floor(rand() * 15); });
     function fresh(e) { return rec[e.muscle] == null ? 100 : rec[e.muscle]; }
     function score(e) { return fresh(e) + (e.favorite ? 15 : 0) + (done[e.id] ? 5 : 0) + jitter[e.id] - Math.min(40, (swapOuts[e.id] || 0) * 10); }
-    var chosen = [], mins = 0, maxC = goal === 'CONDITIONING' ? 5 : 2;
-    pool.filter(function (e) { return e.compound && fresh(e) >= 40; }).sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {
-      if (chosen.length >= maxC) return;
-      if (chosen.some(function (c) { return c.pattern === e.pattern || c.muscle === e.muscle; })) return;
-      var m = minutesFor(goal, true);
-      if (chosen.length && mins + m > minutes) return;
-      chosen.push(e); mins += m;
-    });
-    pool.filter(function (e) { return chosen.indexOf(e) < 0 && fresh(e) >= 50; }).sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {
-      if (chosen.length >= 8) return;
-      if (chosen.some(function (c) { return c.pattern === e.pattern; })) return;
-      var m = minutesFor(goal, e.compound);
-      if (mins + m > minutes) return;
-      chosen.push(e); mins += m;
-    });
+    function best(list, extra) {
+      var b = null, bs = -1e9;
+      list.forEach(function (e) { var v = score(e) + (extra ? extra(e) : 0); if (v > bs) { bs = v; b = e; } });
+      return b;
+    }
+    var chosen = [], mins = 0;
+    var minC = sday ? 15 : 40, minA = sday ? 25 : 50;
+    function has(e) { return chosen.indexOf(e) >= 0; }
+    if (!sday) {
+      var maxC = goal === 'CONDITIONING' ? 5 : 2, stop = false;
+      pool.filter(function (e) { return e.compound && fresh(e) >= minC; }).sort(function (x, y) { return score(y) - score(x); }).forEach(function (e) {
+        if (stop || chosen.length >= maxC) return;
+        if (chosen.some(function (c) { return c.pattern === e.pattern || c.muscle === e.muscle; })) return;
+        var m = minutesFor(goal, true);
+        if (chosen.length && mins + m > minutes) { stop = true; return; }
+        chosen.push(e); mins += m;
+      });
+    } else {
+      var comps = pool.filter(function (e) { return e.compound && fresh(e) >= minC; }), full = false;
+      sday.slots.forEach(function (slot) {
+        if (full) return;
+        var e = best(comps.filter(function (x) { return !has(x) && slot.indexOf(x.pattern) >= 0 && !chosen.some(function (c) { return c.pattern === x.pattern; }); }));
+        if (!e) return;
+        var m = minutesFor(goal, true);
+        if (chosen.length && mins + m > minutes) { full = true; return; }
+        chosen.push(e); mins += m;
+      });
+      while (!full && chosen.length < sday.slots.length) {
+        var f = best(comps.filter(function (x) { return !has(x) && !chosen.some(function (c) { return c.pattern === x.pattern || c.muscle === x.muscle; }); }));
+        if (!f) break;
+        var m2 = minutesFor(goal, true);
+        if (chosen.length && mins + m2 > minutes) break;
+        chosen.push(f); mins += m2;
+      }
+    }
+    var cand = pool.filter(function (e) { return !has(e) && fresh(e) >= minA; });
+    while (chosen.length < 8) {
+      var covered = chosen.map(function (c) { return c.muscle; });
+      var e2 = best(cand.filter(function (c) { return !chosen.some(function (x) { return x.pattern === c.pattern; }) && mins + minutesFor(goal, c.compound) <= minutes; }),
+        function (c) { return sday && covered.indexOf(c.muscle) < 0 ? 25 : 0; });
+      if (!e2) break;
+      chosen.push(e2); mins += minutesFor(goal, e2.compound); cand.splice(cand.indexOf(e2), 1);
+    }
     return {
-      goal: goal, minutes: Math.round(mins),
+      goal: goal, minutes: Math.round(mins), dayName: sday ? sday.name : null, splitDay: sday ? dayIndex : -1, locked: false,
       items: chosen.map(function (e) { return planned(e, records.filter(function (r) { return r.exerciseId === e.id; }), goal, a, now, lifter); })
     };
+  }
+
+  /** A plan from a fixed list (locked split day): fresh weights from your history. */
+  function fromExercises(list, records, goal, a, now, lifter) {
+    var mins = 0;
+    list.forEach(function (e) { mins += minutesFor(goal, e.compound); });
+    return { goal: goal, minutes: Math.round(mins), dayName: null, splitDay: -1, locked: false,
+      items: list.map(function (e) { return planned(e, records.filter(function (r) { return r.exerciseId === e.id; }), goal, a, now, lifter); }) };
   }
 
   function swapOptions(plan, index, all, a) {
@@ -340,6 +408,191 @@
   function effortLabel(rpe) { if (rpe == null) return null; return rpe <= 7 ? 'Easy' : rpe <= 8.5 ? 'Good' : 'Hard'; }
   function nextEffort(rpe) { var l = effortLabel(rpe); return l == null ? 8 : l === 'Easy' ? 8 : l === 'Good' ? 9.5 : 6.5; }
 
+  // ---- Timer workouts (Intervals.kt) ----
+  var TIMER = {
+    TABATA: { label: 'Tabata', blurb: '20 s all-out, 10 s rest, 8 rounds per exercise. 1 min rest between exercises.', n: 4 },
+    EMOM: { label: 'EMOM', blurb: "Every minute on the minute: do your reps, rest what's left of the minute. Exercises rotate each minute.", n: 3 },
+    AMRAP: { label: 'AMRAP', blurb: 'As many rounds as possible of the circuit before the clock runs out.', n: 4 },
+    INTERVALS: { label: 'Intervals', blurb: 'Your own work and rest times. Exercises rotate each round.', n: 3 }
+  };
+  var GET_READY = 10;
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  /** s = { format, work, rest, rounds, minutes }. Phase = { label, sec, work, ex, round }. */
+  function phases(s, names) {
+    var n = Math.max(1, names.length), out = [{ label: 'Get ready', sec: GET_READY, work: false, ex: 0, round: 0 }];
+    function nm(i) { return names[mod(i, n)] || 'Work'; }
+    var r, m;
+    if (s.format === 'TABATA') {
+      for (var ex = 0; ex < n; ex++) {
+        for (r = 1; r <= 8; r++) {
+          out.push({ label: nm(ex), sec: 20, work: true, ex: ex, round: r });
+          if (r < 8) out.push({ label: 'Rest', sec: 10, work: false, ex: ex, round: r });
+        }
+        if (ex < n - 1) out.push({ label: 'Rest. Next: ' + nm(ex + 1), sec: 60, work: false, ex: ex + 1, round: 0 });
+      }
+    } else if (s.format === 'EMOM') {
+      for (m = 1; m <= clamp(s.minutes, 1, 60); m++) out.push({ label: nm(m - 1), sec: 60, work: true, ex: mod(m - 1, n), round: m });
+    } else if (s.format === 'AMRAP') {
+      out.push({ label: 'AMRAP', sec: clamp(s.minutes, 1, 60) * 60, work: true, ex: 0, round: 1 });
+    } else {
+      var rounds = clamp(s.rounds, 1, 100);
+      for (r = 1; r <= rounds; r++) {
+        out.push({ label: nm(r - 1), sec: clamp(s.work, 5, 600), work: true, ex: mod(r - 1, n), round: r });
+        if (r < rounds && s.rest > 0) out.push({ label: 'Rest. Next: ' + nm(r), sec: Math.min(s.rest, 600), work: false, ex: mod(r, n), round: r });
+      }
+    }
+    return out;
+  }
+  function totalSeconds(ph) { return ph.reduce(function (a, p) { return a + p.sec; }, 0); }
+  /** [phase index, seconds left] at elapsed seconds, or null when done. */
+  function phaseAt(ph, elapsed) {
+    var t = Math.max(0, elapsed);
+    for (var i = 0; i < ph.length; i++) { if (t < ph[i].sec) return [i, ph[i].sec - t]; t -= ph[i].sec; }
+    return null;
+  }
+  function timerSummary(s, count, ph) {
+    var min = Math.floor((totalSeconds(ph) - GET_READY + 59) / 60);
+    var head = s.format === 'TABATA' ? 'Tabata 20/10 x8, ' + count + ' exercises' : s.format === 'EMOM' ? 'EMOM ' + s.minutes + ' min' :
+      s.format === 'AMRAP' ? 'AMRAP ' + s.minutes + ' min' : 'Intervals ' + s.work + '/' + s.rest + ' x' + s.rounds;
+    return head + ' (' + min + ' min)';
+  }
+  var TIMED = ['plyo', 'burpee', 'core_dyn', 'thruster', 'hinge', 'slam', 'rope', 'squat', 'push_h', 'push_v', 'lunge',
+    'cardio_row', 'cardio_bike', 'cardio_ski', 'cardio_rope', 'core_flex', 'olympic', 'pull_v', 'pull_h', 'rotation', 'dip'];
+  function timedSuitable(e, a) {
+    return !e.excluded && e.styles.indexOf('C') >= 0 && TIMED.indexOf(e.pattern) >= 0 && isAvailable(e, a) &&
+      !/\((seconds|yards|minutes|lengths)\)/.test(e.name);
+  }
+  function timedPick(all, a, count, seed) {
+    var rand = rng(seed), pool = all.filter(function (e) { return timedSuitable(e, a); });
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    pool = pool.filter(function (e) { return e.favorite; }).concat(pool.filter(function (e) { return !e.favorite; }));
+    var out = [];
+    [true, false].forEach(function (strict) {
+      pool.forEach(function (e) {
+        if (out.length >= count || out.indexOf(e) >= 0 || out.some(function (o) { return o.pattern === e.pattern; })) return;
+        if (strict && out.some(function (o) { return o.muscle === e.muscle; })) return;
+        out.push(e);
+      });
+    });
+    return out;
+  }
+  /** Timer workout key from a note: "AMRAP 12 min (12 min), 9 rounds" -> "AMRAP 12 min". */
+  function timerKey(note) {
+    note = note || '';
+    if (!Object.keys(TIMER).some(function (k) { return note.indexOf(TIMER[k].label + ' ') === 0; })) return null;
+    var k = note.split(' (')[0].trim(); return k || null;
+  }
+  /** Best per timer setup; AMRAP by rounds when counted, else total reps. Workouts: { id, start, note, items }. Newest first. */
+  function timerBests(workouts) {
+    var best = {};
+    workouts.forEach(function (w) {
+      var key = timerKey(w.note); if (!key) return;
+      var m = /, (\d+) rounds/.exec(w.note || ''), rounds = key.indexOf('AMRAP') === 0 && m ? +m[1] : 0;
+      var reps = 0; w.items.forEach(function (it) { it.sets.forEach(function (s) { if (s.done && !s.warm) reps += s.r || 0; }); });
+      var b = rounds > 0 ? { label: key, score: rounds, unit: 'rounds', time: w.start } : { label: key, score: reps, unit: 'reps', time: w.start };
+      if (b.score <= 0) return;
+      var k = b.label + '|' + b.unit, cur = best[k];
+      if (!cur || b.score > cur.score || (b.score === cur.score && b.time < cur.time)) best[k] = b;
+    });
+    return Object.keys(best).map(function (k) { return best[k]; }).sort(function (x, y) { return y.time - x.time; });
+  }
+
+  // ---- Progress charts (Progress.kt) ----
+  var METRICS = { E1RM: ['Est. 1RM', 'lb'], HEAVIEST: ['Heaviest', 'lb'], VOLUME: ['Volume', 'lb'], BEST_REPS: ['Best set', 'reps'], TOTAL_REPS: ['Total reps', 'reps'] };
+  var RANGES = { M3: ['3 mo', 90], Y1: ['1 yr', 365], ALL: ['All', null] };
+  function metricsFor(recs) {
+    return recs.some(function (r) { return (r.w || 0) > 0; }) ? ['E1RM', 'HEAVIEST', 'VOLUME', 'BEST_REPS'] : ['BEST_REPS', 'TOTAL_REPS'];
+  }
+  /** One point per session, oldest first: [{ t, v }]. */
+  function series(recs, metric, range, now) {
+    var days = (RANGES[range] || RANGES.ALL)[1], from = days == null ? -Infinity : now - days * DAY, g = {}, order = [];
+    recs.forEach(function (r) { if (r.start < from) return; if (!g[r.workoutId]) { g[r.workoutId] = []; order.push(r.workoutId); } g[r.workoutId].push(r); });
+    return order.map(function (k) { return g[k]; }).sort(function (x, y) { return x[0].start - y[0].start; }).map(function (s) {
+      var v = null, vals;
+      if (metric === 'E1RM') { vals = s.map(function (r) { return epley(r.w || 0, r.reps || 0); }).filter(function (x) { return x != null; }); v = vals.length ? Math.max.apply(null, vals) : null; }
+      else if (metric === 'HEAVIEST') { vals = s.map(function (r) { return r.w || 0; }).filter(function (x) { return x > 0; }); v = vals.length ? Math.max.apply(null, vals) : null; }
+      else if (metric === 'VOLUME') { v = s.reduce(function (a, r) { return a + (r.w || 0) * (r.reps || 0); }, 0) || null; }
+      else if (metric === 'BEST_REPS') { v = Math.max.apply(null, s.map(function (r) { return r.reps || 0; })); }
+      else { v = s.reduce(function (a, r) { return a + (r.reps || 0); }, 0) || null; }
+      return v == null ? null : { t: s[0].start, v: v };
+    }).filter(Boolean);
+  }
+
+  // ---- PR alerts, weekly summary, supersets (Highlights.kt) ----
+  /** prev = earlier sessions' records for the lift; session = [[w, reps]] of this workout's other done working sets. */
+  function prCheck(name, w, r, prev, session) {
+    if (!(r > 0) || !prev.length) return null;
+    w = w || 0;
+    var prevWeighted = prev.some(function (x) { return (x.w || 0) > 0; });
+    function hit(kind, v, was) { return { kind: kind, value: v, previous: was, message: 'NEW PR: ' + name + '. ' + kind + ' ' + fmt(v) + (kind === 'Reps' ? '' : ' lb') + ' (was ' + fmt(was) + ')' }; }
+    if (w <= 0) {
+      if (prevWeighted) return null;
+      var bestR = Math.max.apply(null, prev.map(function (x) { return x.reps || 0; }));
+      var sesR = Math.max.apply(null, [0].concat(session.filter(function (x) { return !(x[0] > 0); }).map(function (x) { return x[1] || 0; })));
+      return r > bestR && r > sesR ? hit('Reps', r, bestR) : null;
+    }
+    var heavy = Math.max.apply(null, prev.map(function (x) { return x.w || 0; }));
+    var sesH = Math.max.apply(null, [0].concat(session.map(function (x) { return x[0] || 0; })));
+    if (prevWeighted && w > heavy && w > sesH) return hit('Heaviest', w, heavy);
+    var e1 = epley(w, r); if (e1 == null) return null;
+    var pe = prev.map(function (x) { return epley(x.w || 0, x.reps || 0); }).filter(function (x) { return x != null; });
+    if (!pe.length) return null;
+    var prevE1 = Math.max.apply(null, pe);
+    var se = Math.max.apply(null, [0].concat(session.map(function (x) { return epley(x[0] || 0, x[1] || 0) || 0; })));
+    return e1 > prevE1 + 0.5 && e1 > se + 0.5 ? hit('Est. 1RM', Math.round(e1), Math.round(prevE1)) : null;
+  }
+  /** Monday 00:00 local time of the week holding now. */
+  function weekStart(now) {
+    var d = new Date(now); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - mod(d.getDay() - 1, 7));
+    return d.getTime();
+  }
+  /** workouts: [{ start, vol, sets }]; recs: records(). */
+  function weekly(workouts, recs, now) {
+    var start = weekStart(now), ls = new Date(start); ls.setDate(ls.getDate() - 7); var lastStart = ls.getTime();
+    var tw = workouts.filter(function (w) { return w.start >= start && w.start <= now; });
+    var lw = workouts.filter(function (w) { return w.start >= lastStart && w.start < start; });
+    var g = {};
+    recs.forEach(function (r) { (g[r.exerciseId] = g[r.exerciseId] || []).push(r); });
+    var prs = [];
+    Object.keys(g).forEach(function (id) {
+      var l = g[id], recent = l.filter(function (r) { return r.start >= start; }), before = l.filter(function (r) { return r.start < start; });
+      if (!recent.length || !before.length) return;
+      function mx(a, f) { return Math.max.apply(null, a.map(f)); }
+      function e1(a) { return Math.max.apply(null, [0].concat(a.map(function (r) { return epley(r.w || 0, r.reps || 0) || 0; }))); }
+      var weighted = recent.some(function (r) { return (r.w || 0) > 0; });
+      var heavy = weighted && mx(recent, function (r) { return r.w || 0; }) > mx(before, function (r) { return r.w || 0; });
+      var e = e1(before) > 0 && e1(recent) > e1(before) + 0.5;
+      var bw = !weighted && before.every(function (r) { return !((r.w || 0) > 0); }) && mx(recent, function (r) { return r.reps || 0; }) > mx(before, function (r) { return r.reps || 0; });
+      if (heavy || e || bw) prs.push(recent[0].name || String(id));
+    });
+    function sum(a, k) { return a.reduce(function (s, w) { return s + (w[k] || 0); }, 0); }
+    var vol = sum(tw, 'vol'), lvol = sum(lw, 'vol');
+    return { workouts: tw.length, volume: vol, sets: sum(tw, 'sets'), lastWorkouts: lw.length, lastVolume: lvol,
+      changePct: lvol > 0 ? Math.round((vol - lvol) * 100 / lvol) : null, prs: prs.sort() };
+  }
+  /** items: [{ ss }] in order. Rest after item i unless a later item shares its superset group. */
+  function restAfter(items, i) {
+    var g = items[i] && items[i].ss; if (g == null) return true;
+    for (var k = i + 1; k < items.length; k++) if (items[k].ss === g) return false;
+    return true;
+  }
+  /** Labels "A1", "A2", ... for paired items; lone members get none. */
+  function supersetLabels(items) {
+    var groups = [], out = {};
+    items.forEach(function (it) { if (it.ss != null && groups.indexOf(it.ss) < 0) groups.push(it.ss); });
+    var letter = 0;
+    groups.forEach(function (g) {
+      var idx = []; items.forEach(function (it, i) { if (it.ss === g) idx.push(i); });
+      if (idx.length < 2) return;
+      var L = String.fromCharCode(65 + (letter++ % 26));
+      idx.forEach(function (i, n) { out[i] = L + (n + 1); });
+    });
+    return out;
+  }
+  var MEASURES = ['Waist', 'Chest', 'Arms', 'Thighs', 'Hips', 'Neck'];
+  function parseInches(t) { var v = parseFloat(String(t).trim()); return isFinite(v) && v >= 3 && v <= 100 ? v : null; }
+
   var api = {
     MUSCLES: MUSCLES, GOALS: GOALS, BIG: BIG, EXPERIENCE: EXPERIENCE, fmt: fmt,
     recovery: recovery, repRange: repRange, restFor: restFor, prescribe: prescribe, generate: generate, swapOptions: swapOptions,
@@ -347,7 +600,13 @@
     lifterComplete: lifterComplete, oneRepMax: oneRepMax, workingWeight: workingWeight, ratio: ratio, guess: guess, perHand: perHand,
     loadedBar: loadedBar, plateLoad: plateLoad, plateLine: plateLine, warmupPlan: warmupPlan, warmupsFor: warmupsFor,
     epley: epley, personalRecords: personalRecords, xpTotal: xpTotal, levelFrom: levelFrom, xpForLevel: xpForLevel, rankFor: rankFor,
-    volume: volume, effortLabel: effortLabel, nextEffort: nextEffort
+    volume: volume, effortLabel: effortLabel, nextEffort: nextEffort,
+    SPLITS: SPLITS, splitDay: splitDay, routineName: routineName, fromExercises: fromExercises,
+    TIMER: TIMER, phases: phases, totalSeconds: totalSeconds, phaseAt: phaseAt, timerSummary: timerSummary,
+    timedSuitable: timedSuitable, timedPick: timedPick, timerKey: timerKey, timerBests: timerBests,
+    METRICS: METRICS, RANGES: RANGES, metricsFor: metricsFor, series: series,
+    prCheck: prCheck, weekStart: weekStart, weekly: weekly, restAfter: restAfter, supersetLabels: supersetLabels,
+    MEASURES: MEASURES, parseInches: parseInches
   };
   if (typeof module !== 'undefined') module.exports = api; else root.LH = api;
 })(this);

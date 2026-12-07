@@ -32,4 +32,52 @@ t('generate bodyweight only', () => { const p = LH.generate(S.exercises, [], 'GE
 t('xp level 50 total', () => { let s = 0; for (let l = 1; l < 50; l++) s += LH.xpForLevel(l); assert.strictEqual(s, 169540); });
 t('volume skips warmups', () => assert.strictEqual(LH.volume([{ w: 45, r: 10, done: true, warm: true }, { w: 100, r: 5, done: true }, { w: 100, r: 5 }]), 500));
 t('recovery fades', () => { const r = LH.recovery([{ start: now - 36 * 36e5, muscle: 'Chest', secondary: 'Triceps' }], now); assert.strictEqual(r.Chest, 95); assert.ok(r.Triceps > 97); });
+
+// ---- 2.0: library, splits, timers, charts, highlights ----
+t('161 exercises with cues', () => { const C = require('../cues.js'); assert.strictEqual(S.exercises.length, 161); S.exercises.forEach(e => assert.ok(C[e.name], e.name)); });
+t('ids unique and stable', () => { assert.strictEqual(new Set(S.exercises.map(e => e.id)).size, 161); assert.strictEqual(S.exercises[0].name, 'Barbell Back Squat'); });
+t('named weight override', () => { const g = LH.guess(byName('Good Morning'), man), d = LH.guess(byName('Conventional Deadlift'), man); assert.ok(g < d * 0.6, g + ' vs ' + d); });
+t('PPL push day only push muscles', () => {
+  const d = LH.splitDay('PPL', 0), p = LH.generate(S.exercises, [], 'HYPERTROPHY', 60, gym, now, 3, {}, man, d, 0);
+  assert.strictEqual(p.dayName, 'Push'); assert.ok(p.items.length >= 3);
+  p.items.forEach(i => assert.ok(['Chest', 'Shoulders', 'Triceps'].includes(S.exercises.find(e => e.id === i.exId).muscle)));
+  assert.ok(p.items.some(i => S.exercises.find(e => e.id === i.exId).pattern === 'push_h'));
+  assert.ok(p.items.some(i => S.exercises.find(e => e.id === i.exId).pattern === 'push_v'));
+});
+t('split day wraps', () => { assert.strictEqual(LH.splitDay('PPL', 4).name, 'Pull'); assert.strictEqual(LH.splitDay('AUTO', 0), null); });
+t('tabata 4 exercises = 19 min', () => { const ph = LH.phases({ format: 'TABATA' }, ['a', 'b', 'c', 'd']); assert.strictEqual(LH.timerSummary({ format: 'TABATA' }, 4, ph), 'Tabata 20/10 x8, 4 exercises (19 min)'); });
+t('phaseAt', () => { const ph = LH.phases({ format: 'EMOM', minutes: 2 }, ['x']); assert.deepStrictEqual(LH.phaseAt(ph, 0), [0, 10]); assert.deepStrictEqual(LH.phaseAt(ph, 15), [1, 55]); assert.strictEqual(LH.phaseAt(ph, 130), null); });
+t('timed pick fits gear, no repeats', () => { const p = LH.timedPick(S.exercises, gym, 4, 7); assert.strictEqual(p.length, 4); assert.strictEqual(new Set(p.map(e => e.pattern)).size, 4); p.forEach(e => assert.ok(LH.timedSuitable(e, gym))); });
+t('timer bests AMRAP rounds', () => {
+  const w = (n, note, r) => ({ id: n, start: n, note, items: [{ sets: [{ r, done: true }] }] });
+  const b = LH.timerBests([w(1, 'AMRAP 12 min (12 min), 7 rounds', 50), w(2, 'AMRAP 12 min (12 min), 9 rounds', 40), w(3, 'Tabata 20/10 x8, 4 exercises (19 min)', 120)]);
+  assert.strictEqual(b.find(x => x.label === 'AMRAP 12 min').score, 9); assert.strictEqual(b.find(x => x.label.startsWith('Tabata')).score, 120);
+});
+t('series per session', () => {
+  const r = [{ workoutId: 1, start: 1, w: 100, reps: 5 }, { workoutId: 1, start: 1, w: 110, reps: 3 }, { workoutId: 2, start: 2, w: 120, reps: 1 }];
+  assert.deepStrictEqual(LH.series(r, 'HEAVIEST', 'ALL', now).map(p => p.v), [110, 120]);
+  assert.deepStrictEqual(LH.metricsFor([{ w: 0, reps: 10 }]), ['BEST_REPS', 'TOTAL_REPS']);
+});
+t('PR check', () => {
+  const prev = [{ w: 200, reps: 5 }, { w: 205, reps: 3 }];
+  assert.strictEqual(LH.prCheck('Bench', 210, 2, prev, []).kind, 'Heaviest');
+  assert.strictEqual(LH.prCheck('Bench', 200, 8, prev, []).kind, 'Est. 1RM');
+  assert.strictEqual(LH.prCheck('Bench', 210, 1, prev, [[215, 2]]), null);
+  assert.strictEqual(LH.prCheck('Bench', 300, 5, [], []), null);
+  assert.strictEqual(LH.prCheck('Pull-up', null, 16, [{ w: null, reps: 15 }], []).kind, 'Reps');
+});
+t('weekly summary', () => {
+  const wed = new Date(2026, 11, 9, 12).getTime(), at = (d) => new Date(2026, 11, d, 9).getTime();
+  const ws = [{ start: at(7), vol: 10000, sets: 16 }, { start: at(9), vol: 5000, sets: 10 }, { start: at(2), vol: 12000, sets: 16 }];
+  const recs = [{ exerciseId: 1, name: 'Bench', start: at(2), w: 200, reps: 5 }, { exerciseId: 1, name: 'Bench', start: at(7), w: 210, reps: 5 }];
+  const k = LH.weekly(ws, recs, wed);
+  assert.strictEqual(k.workouts, 2); assert.strictEqual(k.volume, 15000); assert.strictEqual(k.changePct, 25); assert.deepStrictEqual(k.prs, ['Bench']);
+  assert.strictEqual(new Date(LH.weekStart(wed)).getDay(), 1);
+});
+t('supersets', () => {
+  const it = [{ ss: 5 }, { ss: 5 }, {}];
+  assert.strictEqual(LH.restAfter(it, 0), false); assert.strictEqual(LH.restAfter(it, 1), true); assert.strictEqual(LH.restAfter(it, 2), true);
+  assert.deepStrictEqual(LH.supersetLabels(it), { 0: 'A1', 1: 'A2' }); assert.deepStrictEqual(LH.supersetLabels([{ ss: 1 }, {}]), {});
+});
+t('inches', () => { assert.strictEqual(LH.parseInches(' 34.5'), 34.5); assert.strictEqual(LH.parseInches('0'), null); });
 console.log(pass + ' passed');

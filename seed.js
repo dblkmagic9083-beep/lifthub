@@ -1037,6 +1037,1045 @@ var LH_SEED = {
 "compound": true,
 "pattern": "cardio_rope",
 "lower": true
+},
+{
+"id": 81,
+"name": "Pause Squat",
+"muscle": "Quads",
+"secondary": "Glutes,Core",
+"gear": [
+"barbell",
+"rack"
+],
+"styles": "P",
+"compound": true,
+"pattern": "squat",
+"lower": true
+},
+{
+"id": 82,
+"name": "Box Squat",
+"muscle": "Quads",
+"secondary": "Glutes,Hamstrings",
+"gear": [
+"barbell",
+"rack",
+"plyo_box"
+],
+"styles": "P",
+"compound": true,
+"pattern": "squat",
+"lower": true
+},
+{
+"id": 83,
+"name": "Good Morning",
+"muscle": "Hamstrings",
+"secondary": "Glutes,Back",
+"gear": [
+"barbell",
+"rack"
+],
+"styles": "PB",
+"compound": true,
+"pattern": "hinge",
+"lower": true
+},
+{
+"id": 84,
+"name": "Pendlay Row",
+"muscle": "Back",
+"secondary": "Biceps,Hamstrings",
+"gear": [
+"barbell"
+],
+"styles": "P",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 85,
+"name": "Floor Press",
+"muscle": "Chest",
+"secondary": "Triceps",
+"gear": [
+"barbell",
+"rack"
+],
+"styles": "P",
+"compound": true,
+"pattern": "push_h",
+"lower": false
+},
+{
+"id": 86,
+"name": "Push Press",
+"muscle": "Shoulders",
+"secondary": "Triceps,Quads",
+"gear": [
+"barbell",
+"rack"
+],
+"styles": "PCF",
+"compound": true,
+"pattern": "push_v",
+"lower": false
+},
+{
+"id": 87,
+"name": "Barbell Lunge",
+"muscle": "Quads",
+"secondary": "Glutes",
+"gear": [
+"barbell",
+"rack"
+],
+"styles": "B",
+"compound": true,
+"pattern": "lunge",
+"lower": true
+},
+{
+"id": 88,
+"name": "Barbell Shrug",
+"muscle": "Back",
+"secondary": "",
+"gear": [
+"barbell"
+],
+"styles": "B",
+"compound": false,
+"pattern": "shrug",
+"lower": false
+},
+{
+"id": 89,
+"name": "Hang Power Clean",
+"muscle": "Glutes",
+"secondary": "Hamstrings,Back,Shoulders",
+"gear": [
+"barbell"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "olympic",
+"lower": true
+},
+{
+"id": 90,
+"name": "Decline Bench Press",
+"muscle": "Chest",
+"secondary": "Triceps,Shoulders",
+"gear": [
+"barbell",
+"rack",
+"adj_bench"
+],
+"styles": "B",
+"compound": true,
+"pattern": "push_h",
+"lower": false
+},
+{
+"id": 91,
+"name": "Landmine Row",
+"muscle": "Back",
+"secondary": "Biceps",
+"gear": [
+"barbell",
+"landmine"
+],
+"styles": "BF",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 92,
+"name": "Landmine Squat",
+"muscle": "Quads",
+"secondary": "Glutes,Core",
+"gear": [
+"barbell",
+"landmine"
+],
+"styles": "F",
+"compound": true,
+"pattern": "squat",
+"lower": true
+},
+{
+"id": 93,
+"name": "Arnold Press",
+"muscle": "Shoulders",
+"secondary": "Triceps",
+"gear": [
+"dumbbells"
+],
+"styles": "B",
+"compound": true,
+"pattern": "push_v",
+"lower": false
+},
+{
+"id": 94,
+"name": "Dumbbell Pullover",
+"muscle": "Back",
+"secondary": "Chest,Triceps",
+"gear": [
+"dumbbells",
+"flat_bench"
+],
+"styles": "B",
+"compound": false,
+"pattern": "pullover",
+"lower": false
+},
+{
+"id": 95,
+"name": "Incline Dumbbell Curl",
+"muscle": "Biceps",
+"secondary": "",
+"gear": [
+"dumbbells",
+"adj_bench"
+],
+"styles": "B",
+"compound": false,
+"pattern": "curl",
+"lower": false
+},
+{
+"id": 96,
+"name": "Concentration Curl",
+"muscle": "Biceps",
+"secondary": "",
+"gear": [
+"dumbbells",
+"flat_bench"
+],
+"styles": "B",
+"compound": false,
+"pattern": "curl",
+"lower": false
+},
+{
+"id": 97,
+"name": "Dumbbell Skull Crusher",
+"muscle": "Triceps",
+"secondary": "",
+"gear": [
+"dumbbells",
+"flat_bench"
+],
+"styles": "B",
+"compound": false,
+"pattern": "tri_ext",
+"lower": false
+},
+{
+"id": 98,
+"name": "Dumbbell Kickback",
+"muscle": "Triceps",
+"secondary": "",
+"gear": [
+"dumbbells",
+"flat_bench"
+],
+"styles": "B",
+"compound": false,
+"pattern": "tri_ext",
+"lower": false
+},
+{
+"id": 99,
+"name": "Dumbbell Front Raise",
+"muscle": "Shoulders",
+"secondary": "",
+"gear": [
+"dumbbells"
+],
+"styles": "B",
+"compound": false,
+"pattern": "shoulder_iso",
+"lower": false
+},
+{
+"id": 100,
+"name": "Dumbbell Shrug",
+"muscle": "Back",
+"secondary": "",
+"gear": [
+"dumbbells"
+],
+"styles": "B",
+"compound": false,
+"pattern": "shrug",
+"lower": false
+},
+{
+"id": 101,
+"name": "Single-Leg Romanian Deadlift",
+"muscle": "Hamstrings",
+"secondary": "Glutes,Core",
+"gear": [
+"dumbbells"
+],
+"styles": "F",
+"compound": true,
+"pattern": "hinge",
+"lower": true
+},
+{
+"id": 102,
+"name": "Dumbbell Snatch",
+"muscle": "Shoulders",
+"secondary": "Glutes,Hamstrings",
+"gear": [
+"dumbbells"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "olympic",
+"lower": true
+},
+{
+"id": 103,
+"name": "Dumbbell Floor Press",
+"muscle": "Chest",
+"secondary": "Triceps",
+"gear": [
+"dumbbells"
+],
+"styles": "F",
+"compound": true,
+"pattern": "push_h",
+"lower": false
+},
+{
+"id": 104,
+"name": "Chest-Supported Dumbbell Row",
+"muscle": "Back",
+"secondary": "Biceps,Shoulders",
+"gear": [
+"dumbbells",
+"adj_bench"
+],
+"styles": "B",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 105,
+"name": "Renegade Row",
+"muscle": "Back",
+"secondary": "Core,Chest",
+"gear": [
+"dumbbells"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 106,
+"name": "Dumbbell Calf Raise",
+"muscle": "Calves",
+"secondary": "",
+"gear": [
+"dumbbells"
+],
+"styles": "B",
+"compound": false,
+"pattern": "calves",
+"lower": true
+},
+{
+"id": 107,
+"name": "Zottman Curl",
+"muscle": "Biceps",
+"secondary": "",
+"gear": [
+"dumbbells"
+],
+"styles": "B",
+"compound": false,
+"pattern": "curl",
+"lower": false
+},
+{
+"id": 108,
+"name": "Dumbbell Reverse Lunge",
+"muscle": "Quads",
+"secondary": "Glutes",
+"gear": [
+"dumbbells"
+],
+"styles": "BF",
+"compound": true,
+"pattern": "lunge",
+"lower": true
+},
+{
+"id": 109,
+"name": "Cable Lateral Raise",
+"muscle": "Shoulders",
+"secondary": "",
+"gear": [
+"cable"
+],
+"styles": "B",
+"compound": false,
+"pattern": "shoulder_iso",
+"lower": false
+},
+{
+"id": 110,
+"name": "Cable Overhead Triceps Extension",
+"muscle": "Triceps",
+"secondary": "",
+"gear": [
+"cable"
+],
+"styles": "B",
+"compound": false,
+"pattern": "tri_ext",
+"lower": false
+},
+{
+"id": 111,
+"name": "Straight-Arm Pulldown",
+"muscle": "Back",
+"secondary": "Triceps",
+"gear": [
+"cable"
+],
+"styles": "B",
+"compound": false,
+"pattern": "pullover",
+"lower": false
+},
+{
+"id": 112,
+"name": "Low-to-High Cable Fly",
+"muscle": "Chest",
+"secondary": "Shoulders",
+"gear": [
+"cable"
+],
+"styles": "B",
+"compound": false,
+"pattern": "chest_iso",
+"lower": false
+},
+{
+"id": 113,
+"name": "Cable Glute Kickback",
+"muscle": "Glutes",
+"secondary": "Hamstrings",
+"gear": [
+"cable"
+],
+"styles": "B",
+"compound": false,
+"pattern": "glute_iso",
+"lower": true
+},
+{
+"id": 114,
+"name": "Pallof Press",
+"muscle": "Core",
+"secondary": "Shoulders",
+"gear": [
+"cable"
+],
+"styles": "F",
+"compound": false,
+"pattern": "anti_rot",
+"lower": false
+},
+{
+"id": 115,
+"name": "Cable Crunch",
+"muscle": "Core",
+"secondary": "",
+"gear": [
+"cable"
+],
+"styles": "B",
+"compound": false,
+"pattern": "core_flex",
+"lower": false
+},
+{
+"id": 116,
+"name": "Cable Pull-Through",
+"muscle": "Glutes",
+"secondary": "Hamstrings",
+"gear": [
+"cable"
+],
+"styles": "BF",
+"compound": true,
+"pattern": "hinge",
+"lower": true
+},
+{
+"id": 117,
+"name": "Single-Arm Cable Row",
+"muscle": "Back",
+"secondary": "Biceps",
+"gear": [
+"cable"
+],
+"styles": "B",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 118,
+"name": "Close-Grip Lat Pulldown",
+"muscle": "Back",
+"secondary": "Biceps",
+"gear": [
+"lat_pulldown"
+],
+"styles": "B",
+"compound": true,
+"pattern": "pull_v",
+"lower": false
+},
+{
+"id": 119,
+"name": "Smith Machine Shoulder Press",
+"muscle": "Shoulders",
+"secondary": "Triceps",
+"gear": [
+"smith",
+"adj_bench"
+],
+"styles": "B",
+"compound": true,
+"pattern": "push_v",
+"lower": false
+},
+{
+"id": 120,
+"name": "Smith Machine Bench Press",
+"muscle": "Chest",
+"secondary": "Triceps,Shoulders",
+"gear": [
+"smith",
+"flat_bench"
+],
+"styles": "B",
+"compound": true,
+"pattern": "push_h",
+"lower": false
+},
+{
+"id": 121,
+"name": "Leg Press Calf Raise",
+"muscle": "Calves",
+"secondary": "",
+"gear": [
+"leg_press"
+],
+"styles": "B",
+"compound": false,
+"pattern": "calves",
+"lower": true
+},
+{
+"id": 122,
+"name": "Single-Leg Leg Press",
+"muscle": "Quads",
+"secondary": "Glutes",
+"gear": [
+"leg_press"
+],
+"styles": "B",
+"compound": true,
+"pattern": "squat_machine",
+"lower": true
+},
+{
+"id": 123,
+"name": "Wide-Grip Seated Row",
+"muscle": "Back",
+"secondary": "Shoulders,Biceps",
+"gear": [
+"seated_row"
+],
+"styles": "B",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 124,
+"name": "Incline Machine Press",
+"muscle": "Chest",
+"secondary": "Shoulders,Triceps",
+"gear": [
+"chest_press"
+],
+"styles": "B",
+"compound": true,
+"pattern": "push_incline",
+"lower": false
+},
+{
+"id": 125,
+"name": "EZ Bar Preacher Curl",
+"muscle": "Biceps",
+"secondary": "",
+"gear": [
+"ez_bar",
+"adj_bench"
+],
+"styles": "B",
+"compound": false,
+"pattern": "curl",
+"lower": false
+},
+{
+"id": 126,
+"name": "EZ Bar Reverse Curl",
+"muscle": "Biceps",
+"secondary": "",
+"gear": [
+"ez_bar"
+],
+"styles": "B",
+"compound": false,
+"pattern": "curl",
+"lower": false
+},
+{
+"id": 127,
+"name": "Diamond Push-Up",
+"muscle": "Triceps",
+"secondary": "Chest",
+"gear": [],
+"styles": "BF",
+"compound": true,
+"pattern": "push_h",
+"lower": false
+},
+{
+"id": 128,
+"name": "Decline Push-Up",
+"muscle": "Chest",
+"secondary": "Shoulders,Triceps",
+"gear": [
+"flat_bench"
+],
+"styles": "BF",
+"compound": true,
+"pattern": "push_incline",
+"lower": false
+},
+{
+"id": 129,
+"name": "Inverted Row",
+"muscle": "Back",
+"secondary": "Biceps",
+"gear": [
+"rack"
+],
+"styles": "BF",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 130,
+"name": "Plank (seconds)",
+"muscle": "Core",
+"secondary": "Shoulders",
+"gear": [],
+"styles": "BCF",
+"compound": false,
+"pattern": "core_static",
+"lower": false
+},
+{
+"id": 131,
+"name": "Side Plank (seconds)",
+"muscle": "Core",
+"secondary": "Shoulders",
+"gear": [],
+"styles": "F",
+"compound": false,
+"pattern": "core_static",
+"lower": false
+},
+{
+"id": 132,
+"name": "Hollow Body Hold (seconds)",
+"muscle": "Core",
+"secondary": "",
+"gear": [],
+"styles": "C",
+"compound": false,
+"pattern": "core_static",
+"lower": false
+},
+{
+"id": 133,
+"name": "Dead Bug",
+"muscle": "Core",
+"secondary": "",
+"gear": [],
+"styles": "F",
+"compound": false,
+"pattern": "core_ext",
+"lower": false
+},
+{
+"id": 134,
+"name": "Bicycle Crunch",
+"muscle": "Core",
+"secondary": "",
+"gear": [],
+"styles": "CF",
+"compound": false,
+"pattern": "rotation",
+"lower": false
+},
+{
+"id": 135,
+"name": "Russian Twist",
+"muscle": "Core",
+"secondary": "",
+"gear": [],
+"styles": "CF",
+"compound": false,
+"pattern": "rotation",
+"lower": false
+},
+{
+"id": 136,
+"name": "Single-Leg Glute Bridge",
+"muscle": "Glutes",
+"secondary": "Hamstrings",
+"gear": [],
+"styles": "F",
+"compound": false,
+"pattern": "hip_thrust",
+"lower": true
+},
+{
+"id": 137,
+"name": "Nordic Hamstring Curl",
+"muscle": "Hamstrings",
+"secondary": "",
+"gear": [],
+"styles": "F",
+"compound": false,
+"pattern": "knee_flex",
+"lower": true
+},
+{
+"id": 138,
+"name": "Wall Sit (seconds)",
+"muscle": "Quads",
+"secondary": "Glutes",
+"gear": [],
+"styles": "F",
+"compound": false,
+"pattern": "wall_sit",
+"lower": true
+},
+{
+"id": 139,
+"name": "Pistol Squat",
+"muscle": "Quads",
+"secondary": "Glutes,Core",
+"gear": [],
+"styles": "CF",
+"compound": true,
+"pattern": "lunge",
+"lower": true
+},
+{
+"id": 140,
+"name": "Jumping Lunge",
+"muscle": "Quads",
+"secondary": "Glutes,Calves",
+"gear": [],
+"styles": "CF",
+"compound": true,
+"pattern": "plyo",
+"lower": true
+},
+{
+"id": 141,
+"name": "Bench Dip",
+"muscle": "Triceps",
+"secondary": "Chest",
+"gear": [
+"flat_bench"
+],
+"styles": "BF",
+"compound": true,
+"pattern": "dip",
+"lower": false
+},
+{
+"id": 142,
+"name": "Muscle-Up",
+"muscle": "Back",
+"secondary": "Triceps,Chest",
+"gear": [
+"pullup_bar"
+],
+"styles": "C",
+"compound": true,
+"pattern": "pull_v",
+"lower": false
+},
+{
+"id": 143,
+"name": "Toes-to-Bar",
+"muscle": "Core",
+"secondary": "Back",
+"gear": [
+"pullup_bar"
+],
+"styles": "C",
+"compound": false,
+"pattern": "core_flex",
+"lower": false
+},
+{
+"id": 144,
+"name": "Handstand Push-Up",
+"muscle": "Shoulders",
+"secondary": "Triceps",
+"gear": [],
+"styles": "C",
+"compound": true,
+"pattern": "push_v",
+"lower": false
+},
+{
+"id": 145,
+"name": "Bear Crawl (yards)",
+"muscle": "Core",
+"secondary": "Shoulders,Quads",
+"gear": [],
+"styles": "CF",
+"compound": true,
+"pattern": "crawl",
+"lower": false
+},
+{
+"id": 146,
+"name": "Single-Leg Calf Raise",
+"muscle": "Calves",
+"secondary": "",
+"gear": [],
+"styles": "BF",
+"compound": false,
+"pattern": "calves",
+"lower": true
+},
+{
+"id": 147,
+"name": "Superman",
+"muscle": "Back",
+"secondary": "Glutes",
+"gear": [],
+"styles": "F",
+"compound": false,
+"pattern": "back_ext",
+"lower": false
+},
+{
+"id": 148,
+"name": "Back Extension",
+"muscle": "Back",
+"secondary": "Glutes,Hamstrings",
+"gear": [
+"ghd"
+],
+"styles": "BF",
+"compound": false,
+"pattern": "back_ext",
+"lower": false
+},
+{
+"id": 149,
+"name": "Broad Jump",
+"muscle": "Quads",
+"secondary": "Glutes,Hamstrings",
+"gear": [],
+"styles": "CF",
+"compound": true,
+"pattern": "plyo",
+"lower": true
+},
+{
+"id": 150,
+"name": "Kettlebell Snatch",
+"muscle": "Shoulders",
+"secondary": "Glutes,Hamstrings",
+"gear": [
+"kettlebells"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "olympic",
+"lower": true
+},
+{
+"id": 151,
+"name": "Kettlebell Single-Arm Row",
+"muscle": "Back",
+"secondary": "Biceps",
+"gear": [
+"kettlebells"
+],
+"styles": "F",
+"compound": true,
+"pattern": "pull_h",
+"lower": false
+},
+{
+"id": 152,
+"name": "Kettlebell Windmill",
+"muscle": "Core",
+"secondary": "Shoulders",
+"gear": [
+"kettlebells"
+],
+"styles": "F",
+"compound": false,
+"pattern": "rotation",
+"lower": false
+},
+{
+"id": 153,
+"name": "Kettlebell Deadlift",
+"muscle": "Glutes",
+"secondary": "Hamstrings",
+"gear": [
+"kettlebells"
+],
+"styles": "F",
+"compound": true,
+"pattern": "hinge",
+"lower": true
+},
+{
+"id": 154,
+"name": "Sled Drag (lengths)",
+"muscle": "Hamstrings",
+"secondary": "Glutes,Back",
+"gear": [
+"sled"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "sled",
+"lower": true
+},
+{
+"id": 155,
+"name": "Sandbag Clean",
+"muscle": "Glutes",
+"secondary": "Back,Shoulders",
+"gear": [
+"sandbag"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "olympic",
+"lower": true
+},
+{
+"id": 156,
+"name": "Sandbag Over Shoulder",
+"muscle": "Glutes",
+"secondary": "Back,Core",
+"gear": [
+"sandbag"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "hinge",
+"lower": true
+},
+{
+"id": 157,
+"name": "Med Ball Rotational Throw",
+"muscle": "Core",
+"secondary": "Shoulders",
+"gear": [
+"med_ball"
+],
+"styles": "CF",
+"compound": false,
+"pattern": "rotation",
+"lower": false
+},
+{
+"id": 158,
+"name": "Band Face Pull",
+"muscle": "Shoulders",
+"secondary": "Back",
+"gear": [
+"bands"
+],
+"styles": "F",
+"compound": false,
+"pattern": "rear_delt",
+"lower": false
+},
+{
+"id": 159,
+"name": "Suspension Hamstring Curl",
+"muscle": "Hamstrings",
+"secondary": "Glutes",
+"gear": [
+"suspension"
+],
+"styles": "F",
+"compound": false,
+"pattern": "knee_flex",
+"lower": true
+},
+{
+"id": 160,
+"name": "Treadmill Run (minutes)",
+"muscle": "Quads",
+"secondary": "Calves,Hamstrings",
+"gear": [
+"treadmill"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "cardio_run",
+"lower": true
+},
+{
+"id": 161,
+"name": "Stationary Bike (calories)",
+"muscle": "Quads",
+"secondary": "",
+"gear": [
+"bike"
+],
+"styles": "CF",
+"compound": true,
+"pattern": "cardio_bike",
+"lower": true
 }
 ],
 "gear": [

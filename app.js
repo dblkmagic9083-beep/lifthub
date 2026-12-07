@@ -16,8 +16,9 @@
     return {
       v: 1,
       settings: { name: '', goal: 'HYPERTROPHY', minutes: 60, gear: PRESETS.Gym.slice(), dbMax: 0, kbMax: 0, bar: 45,
-        lifter: { sex: null, exp: null, heightIn: null, bw: null } },
-      workouts: [], active: null, plan: null, swapOuts: {}, lastBackup: 0
+        lifter: { sex: null, exp: null, heightIn: null, bw: null }, split: 'AUTO', splitDay: 0 },
+      workouts: [], active: null, plan: null, swapOuts: {}, lastBackup: 0,
+      notes: {}, locks: {}, measures: []
     };
   }
   var S;
@@ -55,7 +56,7 @@
         var e = BY[it.exId]; if (!e) return;
         it.sets.forEach(function (s) {
           if (!s.done || s.warm) return;
-          out.push({ workoutId: w.id, start: w.start, exerciseId: e.id, muscle: e.muscle, secondary: e.secondary, w: s.w, reps: s.r, rpe: s.rpe });
+          out.push({ workoutId: w.id, start: w.start, exerciseId: e.id, name: e.name, muscle: e.muscle, secondary: e.secondary, w: s.w, reps: s.r, rpe: s.rpe });
         });
       });
     });
@@ -109,7 +110,16 @@
 
   // ---------- plan ----------
   function makePlan(seed) {
-    S.plan = LH.generate(EX, records(), S.settings.goal, S.settings.minutes, avail(), Date.now(), seed == null ? Date.now() : seed, S.swapOuts, lifter());
+    var st = S.settings, d = LH.splitDay(st.split, st.splitDay), n = (LH.SPLITS[st.split] || LH.SPLITS.AUTO).days.length;
+    var idx = n ? ((st.splitDay % n) + n) % n : -1;
+    var lockIds = d ? S.locks[LH.routineName(st.split, d)] : null;
+    var locked = (lockIds || []).map(function (id) { return BY[id]; }).filter(function (e) { return e && LH.isAvailable(e, avail()); });
+    if (d && locked.length) {
+      S.plan = LH.fromExercises(locked, records(), st.goal, avail(), Date.now(), lifter());
+      S.plan.dayName = d.name; S.plan.splitDay = idx; S.plan.locked = true;
+    } else {
+      S.plan = LH.generate(EX, records(), st.goal, st.minutes, avail(), Date.now(), seed == null ? Date.now() : seed, S.swapOuts, lifter(), d, idx);
+    }
     save();
   }
   function replanItem(i, exId) {
@@ -121,6 +131,11 @@
     return item.sets.map(function (s) { return { w: s.w, r: s.r, rpe: null, done: false }; });
   }
   function startWorkout(items) {
+    // Starting a split day moves the rotation on, so next time you get the following day.
+    if (S.plan && items === S.plan.items && S.plan.splitDay >= 0) {
+      var n = LH.SPLITS[S.settings.split].days.length || 1;
+      S.settings.splitDay = (S.plan.splitDay + 1) % n;
+    }
     S.active = { id: Date.now(), start: Date.now(), items: items.map(function (it) { return { exId: it.exId, rest: it.rest, note: it.note, sets: newSets(it) }; }) };
     save(); tab = 'today'; render();
   }
@@ -158,6 +173,173 @@
     tab = 'history'; render();
   }
 
+  // ---------- timed workouts (Tabata, EMOM, AMRAP, intervals) ----------
+  var timer = null, tTick = null, wakeLock = null;
+  function newTimer(format, seed) {
+    seed = seed || Date.now();
+    return { stage: 'setup', format: format, work: 40, rest: 20, rounds: 10, minutes: 12, seed: seed,
+      ex: LH.timedPick(EX, avail(), LH.TIMER[format].n, seed).map(function (e) { return e.id; }), res: {}, amrap: 0 };
+  }
+  function tSettings() { return { format: timer.format, work: timer.work, rest: timer.rest, rounds: timer.rounds, minutes: timer.minutes }; }
+  function tNames() { return timer.ex.map(function (id) { return BY[id].name; }); }
+  function tone(freq, dur) {
+    if (!audio) return;
+    try {
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = freq; o.connect(g); g.connect(audio.destination);
+      g.gain.setValueAtTime(0.3, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+      o.start(); o.stop(audio.currentTime + dur + 0.05);
+    } catch (e) { }
+  }
+  function tElapsed() { return ((timer.paused || Date.now()) - timer.start - timer.pausedTotal) / 1000; }
+  function tStart() {
+    if (!timer.ex.length) { toast('Add at least one exercise'); return; }
+    if (audio && audio.state === 'suspended') audio.resume();
+    timer.ph = LH.phases(tSettings(), tNames());
+    timer.stage = 'run'; timer.start = Date.now(); timer.pausedTotal = 0; timer.paused = 0; timer.lastIdx = -1; timer.lastSec = -1;
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () { }); } catch (e) { }
+    clearInterval(tTick); tTick = setInterval(tDraw, 200);
+    render();
+  }
+  function tStop(toResults) {
+    clearInterval(tTick); tTick = null;
+    if (wakeLock) { try { wakeLock.release(); } catch (e) { } wakeLock = null; }
+    if (toResults) { timer.stage = 'done'; timer.end = Date.now(); tone(1320, 0.6); if (navigator.vibrate) navigator.vibrate([300, 100, 300]); }
+    render();
+  }
+  function tDraw() {
+    if (!timer || timer.stage !== 'run') return;
+    var at = LH.phaseAt(timer.ph, Math.floor(tElapsed()));
+    if (!at) { tStop(true); return; }
+    var p = timer.ph[at[0]], left = at[1];
+    if (!timer.paused) {
+      if (at[0] !== timer.lastIdx) { if (timer.lastIdx >= 0) tone(p.work ? 1175 : 660, 0.45); if (navigator.vibrate) navigator.vibrate(p.work ? 200 : 80); timer.lastIdx = at[0]; }
+      if (left <= 3 && left !== timer.lastSec) tone(880, 0.12);
+      timer.lastSec = left;
+    }
+    var el = $('#tclock'); if (!el) return;
+    var total = LH.totalSeconds(timer.ph), done = Math.min(total, tElapsed());
+    var m = Math.floor(left / 60), sx = left % 60;
+    el.className = 'tclock ' + (p.work ? 'work' : 'rest') + (timer.paused ? ' paused' : '');
+    el.innerHTML = '<div class="tl">' + esc(timer.paused ? 'PAUSED' : p.work ? 'GO' : 'REST') + '</div>' +
+      '<div class="tt">' + m + ':' + (sx < 10 ? '0' : '') + sx + '</div><div class="tn">' + esc(p.label) + '</div>' +
+      '<div class="dim">' + (p.round ? (timer.format === 'EMOM' ? 'Minute ' : 'Round ') + p.round + ' · ' : '') + 'Total left ' +
+      Math.floor((total - done) / 60) + ':' + ('0' + Math.floor((total - done) % 60)).slice(-2) + '</div>' +
+      '<div class="bar" style="margin-top:10px"><i style="width:' + (100 * done / total).toFixed(1) + '%"></i></div>';
+  }
+  function tBestKey() { return LH.timerKey(LH.timerSummary(tSettings(), timer.ex.length, timer.ph || LH.phases(tSettings(), tNames()))); }
+  function tBestLine() {
+    var key = tBestKey(), prev = LH.timerBests(S.workouts).filter(function (b) { return b.label === key; });
+    var amrap = timer.format === 'AMRAP' && timer.amrap > 0;
+    var score = amrap ? timer.amrap : timer.ex.reduce(function (a, id) { return a + ((timer.res[id] || {}).r || 0); }, 0);
+    var unit = amrap ? 'rounds' : 'reps', p = prev.filter(function (b) { return b.unit === unit; })[0];
+    if (!score) return p ? 'Your best: ' + p.score + ' ' + unit : '';
+    if (!p) return 'First time on this setup: ' + score + ' ' + unit;
+    return score > p.score ? '<b class="ok">NEW BEST! ' + score + ' ' + unit + ' (was ' + p.score + ')</b>' : 'Best: ' + p.score + ' ' + unit + ' · today ' + score;
+  }
+  function viewTimer() {
+    var T = timer, f = LH.TIMER[T.format], h = '';
+    if (T.stage === 'setup') {
+      h += '<div class="card"><div class="row sp"><h2>Timed workout</h2><button class="small ghost" data-a="tCancel">Cancel</button></div><div class="seg">' +
+        Object.keys(LH.TIMER).map(function (k) { return '<button class="' + (k === T.format ? 'on' : '') + '" data-a="tFmt" data-v="' + k + '">' + LH.TIMER[k].label + '</button>'; }).join('') +
+        '</div><div class="dim" style="margin-top:6px">' + esc(f.blurb) + '</div>';
+      function step(label, key, by, unit) {
+        return '<div class="row sp step"><span>' + label + '</span><span class="row"><button class="small" data-a="tStep" data-v="' + key + '" data-i="' + (-by) + '">−</button><b>' + T[key] + ' ' + unit +
+          '</b><button class="small" data-a="tStep" data-v="' + key + '" data-i="' + by + '">+</button></span></div>';
+      }
+      if (T.format === 'EMOM' || T.format === 'AMRAP') h += step('Length', 'minutes', 1, 'min');
+      if (T.format === 'INTERVALS') h += step('Work', 'work', 5, 's') + step('Rest', 'rest', 5, 's') + step('Rounds', 'rounds', 1, '');
+      var ph = LH.phases(tSettings(), tNames());
+      h += '<div class="dim" style="margin-top:8px">Total about ' + Math.ceil((LH.totalSeconds(ph) - 10) / 60) + ' min</div></div>';
+      h += '<div class="card"><h2>Exercises</h2>' + (T.ex.length ? '' : '<div class="dim">None fit your gear. Add one below or check Settings → Gear.</div>') +
+        T.ex.map(function (id, i) {
+          var e = BY[id];
+          return '<div class="row sp exrow"><div><b>' + (i + 1) + '. ' + esc(e.name) + '</b><div class="dim small">' + esc(e.muscle) + '</div></div><span class="row">' +
+            '<button class="small" data-a="tSwap" data-i="' + i + '">Swap</button><button class="small ghost" data-a="info" data-v="' + id + '">ⓘ</button>' +
+            '<button class="small ghost" data-a="tRm" data-i="' + i + '">✕</button></span></div>';
+        }).join('') +
+        '<div class="row" style="margin-top:8px"><button class="small" data-a="tAdd">+ Add</button><button class="small ghost" data-a="tShuffle">Reshuffle</button></div></div>';
+      var bests = LH.timerBests(S.workouts);
+      if (bests.length) h += '<div class="card"><div class="lbl">YOUR BESTS</div>' + bests.slice(0, 5).map(function (b) {
+        return '<div class="row sp"><span>' + esc(b.label) + '</span><b class="acc">' + b.score + ' ' + b.unit + '</b></div>';
+      }).join('') + '</div>';
+      h += '<button class="pri wide big" data-a="tGo">Start</button><div class="dim" style="margin-top:6px">Keep this screen open: the beeps only play while it is.</div>';
+      return h;
+    }
+    if (T.stage === 'run') {
+      h += '<div id="tclock" class="tclock"></div>';
+      if (T.format === 'AMRAP') h += '<button class="wide big" data-a="tRound">+1 round (' + T.amrap + ')</button>';
+      h += '<div class="card"><div class="lbl">CIRCUIT</div>' + tNames().map(function (n, i) { return '<div>' + (i + 1) + '. ' + esc(n) + '</div>'; }).join('') + '</div>';
+      h += '<div class="row"><button style="flex:2" data-a="tPause">' + (T.paused ? 'Resume' : 'Pause') + '</button><button class="danger" style="flex:1" data-a="tEnd">End</button></div>';
+      setTimeout(tDraw, 0);
+      return h;
+    }
+    h += '<div class="card"><h2>Done: ' + esc(LH.timerSummary(tSettings(), T.ex.length, T.ph)) + '</h2>' +
+      (T.format === 'AMRAP' ? '<div>Rounds counted: <b class="acc">' + T.amrap + '</b></div>' : '') +
+      '<div class="dim">Enter total reps (or calories) for each exercise. Weight is optional.</div></div>';
+    T.ex.forEach(function (id, i) {
+      var r = T.res[id] || {};
+      h += '<div class="card"><h3>' + esc(BY[id].name) + '</h3><div class="row"><input inputmode="numeric" placeholder="total reps" value="' + (r.r || '') + '" data-tr="r" data-v="' + id + '">' +
+        '<input inputmode="decimal" placeholder="lb (optional)" value="' + (r.w || '') + '" data-tr="w" data-v="' + id + '"></div></div>';
+    });
+    h += '<div class="card" id="tbest">' + tBestLine() + '</div>' +
+      '<div class="row"><button class="pri" style="flex:2" data-a="tSave">Save</button><button class="danger" style="flex:1" data-a="tDiscard">Discard</button></div>';
+    return h;
+  }
+  function tSave() {
+    var T = timer, sets = 0;
+    var items = T.ex.filter(function (id) { return (T.res[id] || {}).r > 0; }).map(function (id) {
+      sets++; var r = T.res[id];
+      return { exId: id, rest: 0, note: '', sets: [{ w: r.w > 0 ? r.w : null, r: r.r, rpe: null, done: true }] };
+    });
+    if (!items.length) { toast('Enter reps for at least one exercise'); return; }
+    var note = LH.timerSummary(tSettings(), T.ex.length, T.ph) + (T.format === 'AMRAP' && T.amrap > 0 ? ', ' + T.amrap + ' rounds' : '');
+    S.workouts.push({ id: Date.now(), start: T.start, end: Math.max(T.end || Date.now(), T.start + 60000), note: note, items: items });
+    save(); timer = null; toast('Saved'); tab = 'history'; render();
+  }
+
+  // ---------- PR alerts ----------
+  var prTimer = null;
+  function checkPr(it, s) {
+    var e = BY[it.exId];
+    var prev = records().filter(function (r) { return r.exerciseId === e.id; });
+    var session = it.sets.filter(function (x) { return x !== s && x.done && !x.warm; }).map(function (x) { return [x.w, x.r]; });
+    var hit = LH.prCheck(e.name, s.w, s.r, prev, session);
+    if (!hit) return;
+    var el = $('#pr');
+    el.innerHTML = '<span class="cup">🏆</span><b>' + esc(hit.message) + '</b>';
+    el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    if (navigator.vibrate) navigator.vibrate([60, 60, 120]);
+    clearTimeout(prTimer); prTimer = setTimeout(hidePr, 6000);
+  }
+  function hidePr() { clearTimeout(prTimer); var el = $('#pr'); el.hidden = true; el.classList.remove('show'); }
+
+  // ---------- supersets ----------
+  /** Pair item i with the next one, or split it out if it's already paired. */
+  function toggleSuperset(i) {
+    var items = S.active.items, me = items[i];
+    var paired = me.ss != null && items.some(function (x, k) { return k !== i && x.ss === me.ss; });
+    if (paired) {
+      var g = me.ss; delete me.ss;
+      var left = items.filter(function (x) { return x.ss === g; });
+      if (left.length === 1) delete left[0].ss;
+      return;
+    }
+    var next = items[i + 1]; if (!next) return;
+    var grp = next.ss != null ? next.ss : Date.now();
+    me.ss = grp; next.ss = grp;
+  }
+
+  function noteSheet(id) {
+    var cur = S.notes[id] || '';
+    sheet('<h2>Setup note: ' + esc(BY[id].name) + '</h2><div class="dim">Shows every time you do this lift.</div>' +
+      '<input id="noteIn" maxlength="120" style="margin-top:10px" placeholder="e.g. seat 4, pin at 12, use the 50s" value="' + esc(cur) + '">' +
+      '<div class="row" style="margin-top:12px"><button class="pri" style="flex:2" data-a="noteSave" data-v="' + id + '">Save</button>' +
+      (cur ? '<button style="flex:1" data-a="noteClear" data-v="' + id + '">Clear</button>' : '') +
+      '<button class="ghost" style="flex:1" data-a="close">Cancel</button></div>');
+    setTimeout(function () { var x = $('#noteIn'); if (x) x.focus(); }, 50);
+  }
+
   // ---------- views ----------
   var tab = 'today', openWorkout = null;
 
@@ -180,31 +362,72 @@
       'Then new lifts start with a suggested weight instead of a blank box.</div><div style="margin-top:10px"><button class="pri" data-a="profile">Set lifter profile</button></div></div>';
   }
 
+  function workoutStats(w) {
+    var vol = 0, sets = 0;
+    w.items.forEach(function (it) { vol += LH.volume(it.sets); sets += it.sets.filter(function (x) { return x.done && !x.warm; }).length; });
+    return { start: w.start, vol: vol, sets: sets };
+  }
+  function weeklyCard() {
+    var wk = LH.weekly(S.workouts.map(workoutStats), records(), Date.now());
+    var line = wk.lastWorkouts === 0 && wk.workouts === 0 ? "No workouts last week or this week yet. Today's a good day to start." :
+      wk.changePct == null ? 'Last week: ' + wk.lastWorkouts + ' workout' + (wk.lastWorkouts === 1 ? '' : 's') + '.' :
+      'Last week: ' + wk.lastWorkouts + ' workout' + (wk.lastWorkouts === 1 ? '' : 's') + ', ' + Math.round(wk.lastVolume).toLocaleString() +
+      ' lb. Volume ' + (wk.changePct >= 0 ? '+' : '') + wk.changePct + '% so far.';
+    return '<div class="card"><div class="lbl">THIS WEEK</div><div class="stats">' +
+      stat(wk.workouts, 'Workouts') + stat(Math.round(wk.volume).toLocaleString(), 'lb volume') + stat(wk.prs.length, wk.prs.length === 1 ? 'New PR' : 'New PRs') +
+      '</div><div style="margin-top:8px">' + line + '</div>' +
+      (wk.prs.length ? '<div class="ok small" style="margin-top:4px">PRs: ' + esc(wk.prs.slice(0, 4).join(', ')) + (wk.prs.length > 4 ? ' +' + (wk.prs.length - 4) + ' more' : '') + '</div>' : '') + '</div>';
+  }
+  function stat(v, label) { return '<div class="stat"><b>' + esc(v) + '</b><span>' + esc(label) + '</span></div>'; }
+
   function viewToday() {
     if (S.active) return viewLogger();
-    var h = profileCard();
+    if (timer) return viewTimer();
+    var st = S.settings, sp = LH.SPLITS[st.split] || LH.SPLITS.AUTO;
+    var h = weeklyCard() + profileCard();
     var rec = LH.recovery(records(), Date.now());
     h += '<div class="card"><h2>Today\'s plan</h2>' + goalSeg() +
-      '<label class="f">Minutes: <b class="acc">' + S.settings.minutes + '</b></label>' +
-      '<input type="range" min="20" max="120" step="5" value="' + S.settings.minutes + '" data-in="minutes">';
+      '<label class="f">Minutes: <b class="acc">' + st.minutes + '</b></label>' +
+      '<input type="range" min="20" max="120" step="5" value="' + st.minutes + '" data-in="minutes">' +
+      '<label class="f">Split</label><div class="seg">' + Object.keys(LH.SPLITS).map(function (k) {
+        return '<button class="' + (st.split === k ? 'on' : '') + '" data-a="split" data-v="' + k + '">' + LH.SPLITS[k].label + '</button>';
+      }).join('') + '</div><div class="dim" style="margin-top:4px">' + esc(sp.blurb) + '</div>';
+    var nextDay = LH.splitDay(st.split, st.splitDay);
+    if (sp.days.length) {
+      var cur = ((st.splitDay % sp.days.length) + sp.days.length) % sp.days.length;
+      h += '<label class="f">Next day (tap to change)</label><div class="seg">' + sp.days.map(function (d, i) {
+        return '<button class="' + (i === cur ? 'on' : '') + '" data-a="splitDay" data-v="' + i + '">' + esc(d.name) +
+          (S.locks[LH.routineName(st.split, d)] ? ' 🔒' : '') + '</button>';
+      }).join('') + '</div>';
+    }
     if (!S.plan) {
-      h += '<div style="margin-top:12px"><button class="pri wide" data-a="gen">Build my workout</button></div>';
+      h += '<div style="margin-top:12px"><button class="pri wide" data-a="gen">' + (nextDay ? 'Build ' + esc(nextDay.name) + ' workout' : 'Build my workout') + '</button></div>';
     } else if (!S.plan.items.length) {
       h += '<p class="dim">Nothing fits. Add gear in Settings or allow more minutes.</p><button class="pri wide" data-a="gen">Try again</button>';
     } else {
-      h += '<div class="dim" style="margin:8px 0">About ' + S.plan.minutes + ' min · ' + LH.GOALS[S.plan.goal] + '</div>';
+      var title = S.plan.dayName ? esc(S.plan.dayName) + (S.plan.locked ? ' (locked)' : '') + ' · ' : '';
+      h += '<div class="dim" style="margin:8px 0">' + title + 'About ' + S.plan.minutes + ' min · ' + LH.GOALS[S.plan.goal] + '</div>';
       S.plan.items.forEach(function (it, i) {
         var e = BY[it.exId], s = it.sets[0];
         var load = s.w ? fmt(s.w) + ' lb' + (LH.perHand(e) ? ' each' : '') : (e.gear.length ? 'pick weight' : 'bodyweight');
         h += '<div class="card" style="margin:8px 0"><div class="row sp"><div><h3>' + esc(e.name) + '</h3><div class="dim">' +
-          it.sets.length + ' x ' + s.r + ' · ' + load + ' · rest ' + it.rest + 's</div><div class="dim">' + esc(it.note) + '</div></div></div>' +
+          it.sets.length + ' x ' + s.r + ' · ' + load + ' · rest ' + it.rest + 's</div><div class="dim">' + esc(it.note) + '</div>' +
+          (S.notes[e.id] ? '<div class="note">Setup: ' + esc(S.notes[e.id]) + '</div>' : '') + '</div></div>' +
           '<div class="row" style="margin-top:8px"><button class="small" data-a="swap" data-i="' + i + '">Swap</button>' +
           '<button class="small ghost" data-a="info" data-v="' + e.id + '">ⓘ Form</button>' +
           '<button class="small ghost" data-a="drop" data-i="' + i + '">Remove</button></div></div>';
       });
-      h += '<div class="row"><button class="pri" style="flex:2" data-a="start">Start workout</button><button style="flex:1" data-a="gen">Reshuffle</button></div>';
+      if (S.plan.splitDay >= 0) {
+        h += '<div class="card lock"><div><b>' + (S.plan.locked ? 'Locked in' : 'Like these picks?') + '</b></div><div class="dim">' +
+          (S.plan.locked ? 'Every ' + esc(S.plan.dayName) + ' uses these lifts, with fresh weights each time.' :
+            'Lock them in and every ' + esc(S.plan.dayName) + ' uses the same lifts (weights still progress).') + '</div>' +
+          '<div class="row" style="margin-top:8px"><button class="small pri" data-a="lock">' + (S.plan.locked ? 'Update' : 'Lock in') + '</button>' +
+          (S.plan.locked ? '<button class="small ghost" data-a="unlock">Unlock</button>' : '') + '</div></div>';
+      }
+      h += '<div class="row"><button class="pri" style="flex:2" data-a="start">Start workout</button><button style="flex:1" data-a="gen">' + (S.plan.locked ? 'Refresh' : 'Reshuffle') + '</button></div>';
     }
-    h += '</div><div class="row"><button class="ghost wide" data-a="empty">Start empty workout</button></div>';
+    h += '</div><div class="row"><button class="ghost" style="flex:1" data-a="empty">Start empty workout</button><button style="flex:1" data-a="timer">⏱ Timed workout</button></div>';
+    h += '<div class="dim" style="margin:4px 2px 0">Timed: Tabata, EMOM, AMRAP, intervals.</div>';
     h += '<div class="card"><h2>Recovery</h2><div class="muscles">' + LH.MUSCLES.map(function (m) {
       return '<div><div class="row sp"><span>' + m + '</span><span class="dim">' + rec[m] + '%</span></div><div class="bar"><i style="width:' + rec[m] + '%;background:' + (rec[m] >= 80 ? 'var(--ok)' : rec[m] >= 50 ? 'var(--acc)' : 'var(--bad)') + '"></i></div></div>';
     }).join('') + '</div></div>';
@@ -216,11 +439,14 @@
     var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); });
     var h = '<div class="card"><div class="row sp"><h2>Workout</h2><span class="dim">' + mins + ' min · ' + Math.round(vol).toLocaleString() + ' lb</span></div>' +
       '<div class="dim">Check a set when done. Only checked sets are saved.</div></div>';
+    var ssl = LH.supersetLabels(w.items);
     w.items.forEach(function (it, i) {
       var e = BY[it.exId], sug = suggestion(it), wu = warmupsAllowed(it), n = 0;
       var empty = it.sets.some(function (s) { return !s.done && !s.warm && !(s.w > 0); });
-      h += '<div class="card"><div class="row sp"><h3>' + esc(e.name) + '</h3><div class="row"><button class="small ghost" data-a="info" data-v="' + e.id + '">ⓘ Form</button><button class="small ghost" data-a="exMenu" data-i="' + i + '">⋯</button></div></div>' +
-        '<div class="dim">' + esc(it.note || '') + '</div>';
+      h += '<div class="card' + (ssl[i] ? ' ss' : '') + '">' + (ssl[i] ? '<div class="lbl">SUPERSET ' + ssl[i] + '</div>' : '') + '<div class="row sp"><h3>' + esc(e.name) + '</h3><div class="row"><button class="small ghost" data-a="info" data-v="' + e.id + '">ⓘ Form</button><button class="small ghost" data-a="exMenu" data-i="' + i + '">⋯</button></div></div>' +
+        '<div class="dim">' + esc(it.note || '') + '</div>' +
+        (S.notes[e.id] ? '<div class="note" data-a="noteEdit" data-v="' + e.id + '">Setup: ' + esc(S.notes[e.id]) + '</div>'
+          : '<div class="dim small" data-a="noteEdit" data-v="' + e.id + '" style="padding:4px 0">+ Setup note (seat, pin, dumbbells)</div>');
       if (sug && empty) h += '<div class="row" style="margin:6px 0"><span class="acc">Suggested start: ' + fmt(sug) + ' lb' + (LH.perHand(e) ? ' each hand' : '') + '</span><button class="small pri" data-a="fill" data-i="' + i + '">Fill</button></div>';
       if (wu.length) h += '<div style="margin:6px 0"><button class="small" data-a="warm" data-i="' + i + '">Warm-ups (' + wu.length + ')</button></div>';
       h += '<div class="hdr"><span>Set</span><span>lb</span><span>Reps</span><span>Effort</span><span></span></div>';
@@ -235,7 +461,10 @@
         h += '<div class="plate" id="pl-' + i + '-' + j + '"' + (pl ? '' : ' hidden') + '>' + esc(pl || '') + '</div>';
       });
       h += '<div class="row" style="margin-top:6px"><button class="small" data-a="addSet" data-i="' + i + '">+ Set</button>' +
-        '<button class="small ghost" data-a="rmSet" data-i="' + i + '">- Set</button><span class="dim" style="margin-left:auto">rest ' + it.rest + 's</span></div></div>';
+        '<button class="small ghost" data-a="rmSet" data-i="' + i + '">- Set</button>' +
+        (ssl[i] ? '<button class="small ghost" data-a="ssToggle" data-i="' + i + '">Unpair</button>' :
+          i < w.items.length - 1 ? '<button class="small ghost" data-a="ssToggle" data-i="' + i + '">Superset</button>' : '') +
+        '<span class="dim" style="margin-left:auto">' + (LH.restAfter(w.items, i) ? 'rest ' + it.rest + 's' : 'no rest') + '</span></div></div>';
     });
     h += '<button class="wide" data-a="addEx">+ Add exercise</button>' +
       '<div class="row" style="margin-top:12px"><button class="pri" style="flex:2" data-a="finish">Finish</button><button class="danger" style="flex:1" data-a="discard">Discard</button></div>';
@@ -247,7 +476,7 @@
       var w = S.workouts.filter(function (x) { return x.id === openWorkout; })[0];
       if (!w) { openWorkout = null; return viewHistory(); }
       var h = '<button class="small ghost" data-a="back">← Back</button><div class="card"><h2>' + dateStr(w.start) + '</h2><div class="dim">' +
-        Math.round(((w.end || w.start) - w.start) / 60000) + ' min</div></div>';
+        Math.round(((w.end || w.start) - w.start) / 60000) + ' min</div>' + (w.note ? '<div style="margin-top:4px">' + esc(w.note) + '</div>' : '') + '</div>';
       w.items.forEach(function (it) {
         var e = BY[it.exId], n = 0;
         h += '<div class="card"><h3>' + esc(e ? e.name : '?') + '</h3>' + it.sets.map(function (s) {
@@ -262,14 +491,92 @@
       var sets = 0, vol = 0;
       w.items.forEach(function (it) { sets += it.sets.filter(function (s) { return !s.warm; }).length; vol += LH.volume(it.sets); });
       return '<div class="card" data-a="openW" data-v="' + w.id + '"><div class="row sp"><h3>' + dateStr(w.start) + '</h3><span class="dim">' + sets + ' sets</span></div>' +
+        (w.note ? '<div class="acc small">' + esc(w.note) + '</div>' : '') +
         '<div class="dim">' + w.items.map(function (it) { return esc(BY[it.exId] ? BY[it.exId].name : '?'); }).join(', ') + '</div>' +
         '<div class="dim">' + Math.round(vol).toLocaleString() + ' lb volume</div></div>';
     }).join('');
   }
 
+  // ---------- charts (inline SVG) ----------
+  function chart(points, unit) {
+    if (points.length < 2) return '<div class="dim" style="margin-top:8px">Log this ' + (points.length ? 'once more' : 'a couple of times') + ' to see a trend.</div>';
+    var W = 340, H = 170, L = 40, R = 10, T = 14, B = 26;
+    var vs = points.map(function (p) { return p.v; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+    var pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+    var t0 = points[0].t, t1 = points[points.length - 1].t, span = Math.max(1, t1 - t0);
+    function x(t) { return L + (W - L - R) * (t - t0) / span; }
+    function y(v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
+    var line = points.map(function (p, i) { return (i ? 'L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p.v).toFixed(1); }).join(' ');
+    var area = line + ' L' + x(t1).toFixed(1) + ' ' + (H - B) + ' L' + x(t0).toFixed(1) + ' ' + (H - B) + ' Z';
+    var bi = 0; points.forEach(function (p, i) { if (p.v >= points[bi].v) bi = i; });
+    var g = '';
+    [0, 0.5, 1].forEach(function (f) {
+      var v = lo + (hi - lo) * f, yy = y(v).toFixed(1);
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" class="gl"/><text x="' + (L - 4) + '" y="' + (+yy + 4) + '" text-anchor="end">' + Math.round(v) + '</text>';
+    });
+    function d(t) { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+    g += '<text x="' + L + '" y="' + (H - 6) + '">' + d(t0) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + d(t1) + '</text>';
+    var dots = points.map(function (p) { return '<circle cx="' + x(p.t).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="3"/>'; }).join('');
+    var bp = points[bi];
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Trend in ' + unit + '">' + g +
+      '<path d="' + area + '" class="ar"/><path d="' + line + '" class="ln"/>' + dots +
+      '<circle cx="' + x(bp.t).toFixed(1) + '" cy="' + y(bp.v).toFixed(1) + '" r="7" class="best"/></svg>';
+  }
+  function trendStats(points, unit) {
+    if (!points.length) return '';
+    var vs = points.map(function (p) { return p.v; }), last = vs[vs.length - 1], best = Math.max.apply(null, vs), ch = last - vs[0];
+    function f(v) { return fmt(Math.round(v * 10) / 10); }
+    return '<div class="stats">' + stat(f(last) + ' ' + unit, 'Latest') + stat(f(best) + ' ' + unit, 'Best') +
+      stat(points.length < 2 ? '-' : (ch > 0 ? '+' : '') + f(ch) + ' ' + unit, 'Change') + '</div>';
+  }
+
+  var prog = { ex: null, metric: null, range: 'ALL' }, mKind = 'Waist';
+  function progressCard(recs) {
+    var ids = []; recs.forEach(function (r) { if (ids.indexOf(r.exerciseId) < 0) ids.push(r.exerciseId); });
+    if (!ids.length) return '<div class="card"><h2>Lift progress</h2><div class="dim">Finish a workout to see charts.</div></div>';
+    if (ids.indexOf(prog.ex) < 0) {
+      var cnt = {}; recs.forEach(function (r) { cnt[r.exerciseId] = (cnt[r.exerciseId] || 0) + 1; });
+      prog.ex = ids.sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+    }
+    var mine = recs.filter(function (r) { return r.exerciseId === prog.ex; }), ms = LH.metricsFor(mine);
+    if (ms.indexOf(prog.metric) < 0) prog.metric = ms[0];
+    var pts = LH.series(mine, prog.metric, prog.range, Date.now()), unit = LH.METRICS[prog.metric][1];
+    return '<div class="card"><h2>Lift progress</h2><select data-in="progEx">' + ids.map(function (id) { return BY[id]; }).filter(Boolean)
+      .sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (e) {
+        return '<option value="' + e.id + '"' + (e.id === prog.ex ? ' selected' : '') + '>' + esc(e.name) + '</option>';
+      }).join('') + '</select><div class="seg" style="margin-top:8px">' + ms.map(function (m) {
+        return '<button class="small' + (m === prog.metric ? ' on' : '') + '" data-a="progM" data-v="' + m + '">' + LH.METRICS[m][0] + '</button>';
+      }).join('') + '</div><div class="seg" style="margin-top:6px">' + Object.keys(LH.RANGES).map(function (k) {
+        return '<button class="small' + (k === prog.range ? ' on' : '') + '" data-a="progR" data-v="' + k + '">' + LH.RANGES[k][0] + '</button>';
+      }).join('') + '</div>' + trendStats(pts, unit) + chart(pts, unit) + '</div>';
+  }
+  function measureCard() {
+    var mine = S.measures.filter(function (m) { return m.kind === mKind; }).sort(function (a, b) { return a.day < b.day ? -1 : 1; });
+    var pts = mine.map(function (m) { return { t: new Date(m.day + 'T12:00:00').getTime(), v: m.v }; });
+    return '<div class="card"><h2>Body measurements</h2><div class="seg">' + LH.MEASURES.map(function (k) {
+      return '<button class="small' + (k === mKind ? ' on' : '') + '" data-a="mKind" data-v="' + k + '">' + k + '</button>';
+    }).join('') + '</div><div class="row" style="margin-top:8px"><input id="mIn" inputmode="decimal" placeholder="' + mKind + ' today (inches)">' +
+      '<button class="pri" data-a="mSave">Save</button></div>' +
+      '<div class="dim small" style="margin-top:4px">Same spot, same time of day (morning, before eating).</div>' +
+      trendStats(pts, 'in') + (pts.length >= 2 ? chart(pts, 'in') : '') +
+      mine.slice(-4).reverse().map(function (m) {
+        return '<div class="row sp"><span class="dim">' + m.day + '</span><span>' + fmt(m.v) + ' in <button class="small ghost" data-a="mDel" data-v="' + m.day + '">✕</button></span></div>';
+      }).join('') + '</div>';
+  }
+  function timerBestsCard() {
+    var b = LH.timerBests(S.workouts);
+    if (!b.length) return '';
+    return '<div class="card"><h2>Timed workout bests</h2>' + b.map(function (x) {
+      return '<div class="row sp"><span>' + esc(x.label) + '</span><b class="acc">' + x.score + ' ' + x.unit + '</b></div>';
+    }).join('') + '</div>';
+  }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
   function viewRecords() {
-    var prs = LH.personalRecords(records(), BY);
-    var h = '<div class="card"><h2>Personal records</h2>';
+    var recs = records();
+    var prs = LH.personalRecords(recs, BY);
+    var h = progressCard(recs) + measureCard() + timerBestsCard() + '<div class="card"><h2>Personal records</h2>';
     if (!prs.length) h += '<div class="dim">Log weighted sets to see PRs.</div>';
     else h += '<table><tr><th>Lift</th><th>Heaviest</th><th>Est. 1RM</th></tr>' + prs.map(function (p) {
       return '<tr><td>' + esc(p.name) + '</td><td>' + fmt(p.heaviest) + '</td><td>' + (p.e1rm ? Math.round(p.e1rm) : '-') + '</td></tr>';
@@ -306,7 +613,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 1.0 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.0 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -399,6 +706,17 @@
     switch (a) {
       case 'goal': S.settings.goal = v; S.plan = null; save(); render(); break;
       case 'gen': makePlan(); render(); break;
+      case 'split': S.settings.split = v; S.settings.splitDay = 0; S.plan = null; save(); render(); break;
+      case 'splitDay': S.settings.splitDay = +v; if (S.plan && S.plan.splitDay >= 0) makePlan(); save(); render(); break;
+      case 'lock':
+        var ld = LH.splitDay(S.settings.split, S.plan.splitDay);
+        S.locks[LH.routineName(S.settings.split, ld)] = S.plan.items.map(function (x) { return x.exId; });
+        S.plan.locked = true; save(); toast(ld.name + ' locked in'); render(); break;
+      case 'unlock':
+        var ud = LH.splitDay(S.settings.split, S.plan.splitDay);
+        delete S.locks[LH.routineName(S.settings.split, ud)];
+        S.settings.splitDay = S.plan.splitDay; makePlan(); toast(ud.name + ' unlocked'); render(); break;
+      case 'timer': timer = newTimer('TABATA'); render(); window.scrollTo(0, 0); break;
       case 'swap':
         var opts = LH.swapOptions(S.plan, i, EX, avail());
         if (!opts.length) { toast('No other exercise for that muscle with your gear'); break; }
@@ -431,7 +749,11 @@
           if (e.gear.length && !(s.w > 0) && !s.warm) { if (!confirm('No weight entered. Save as 0 lb?')) break; s.w = 0; }
           s.done = true;
           if (!s.warm && s.rpe == null) s.rpe = 8;
-          startRest(s.warm ? WARMUP_REST : it.rest);
+          if (!s.warm) checkPr(it, s);
+          if (navigator.vibrate) navigator.vibrate(30);
+          // Superset: go straight to the next lift; rest comes after the last one in the group.
+          if (!LH.restAfter(S.active.items, i)) stopRest();
+          else startRest(s.warm ? WARMUP_REST : it.rest);
           for (var k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done && it.sets[k].w == null && !it.sets[k].warm && !s.warm) it.sets[k].w = s.w;
         } else s.done = false;
         save(); render(); break;
@@ -465,6 +787,43 @@
         var cnt = 0; S.active.items.forEach(function (x) { cnt += x.sets.filter(function (s) { return s.done; }).length; });
         if (confirm('Finish and save ' + cnt + ' checked set' + (cnt === 1 ? '' : 's') + '?')) finishWorkout(); break;
       case 'discard': if (confirm('Discard this workout? Nothing is saved.')) { S.active = null; stopRest(); save(); render(); } break;
+      case 'ssToggle': toggleSuperset(i); save(); render(); break;
+      case 'noteEdit': noteSheet(+v); break;
+      case 'noteSave': S.notes[+v] = ($('#noteIn').value || '').trim().slice(0, 120); if (!S.notes[+v]) delete S.notes[+v]; save(); closeSheet(); render(); break;
+      case 'noteClear': delete S.notes[+v]; save(); closeSheet(); render(); break;
+      case 'prClose': hidePr(); break;
+      case 'tCancel': timer = null; render(); break;
+      case 'tFmt': timer = newTimer(v); render(); break;
+      case 'tStep':
+        var lim = { minutes: [1, 60], work: [5, 600], rest: [0, 600], rounds: [1, 100] }[v];
+        timer[v] = Math.max(lim[0], Math.min(lim[1], timer[v] + i)); render(); break;
+      case 'tSwap':
+        var tOpts = EX.filter(function (e) { return LH.timedSuitable(e, avail()) && timer.ex.indexOf(e.id) < 0; });
+        pickExercise('Swap ' + BY[timer.ex[i]].name, tOpts, 'tSwapDo', i); break;
+      case 'tSwapDo': timer.ex[i] = +v; closeSheet(); render(); break;
+      case 'tAdd':
+        pickExercise('Add to circuit', EX.filter(function (e) { return LH.timedSuitable(e, avail()) && timer.ex.indexOf(e.id) < 0; }), 'tAddDo'); break;
+      case 'tAddDo': timer.ex.push(+v); closeSheet(); render(); break;
+      case 'tRm': timer.ex.splice(i, 1); render(); break;
+      case 'tShuffle': var keep = timer; timer = newTimer(keep.format, Date.now()); ['work', 'rest', 'rounds', 'minutes'].forEach(function (k) { timer[k] = keep[k]; }); render(); break;
+      case 'tGo': tStart(); break;
+      case 'tPause':
+        if (timer.paused) { timer.pausedTotal += Date.now() - timer.paused; timer.paused = 0; } else timer.paused = Date.now();
+        render(); break;
+      case 'tRound': timer.amrap++; if (navigator.vibrate) navigator.vibrate(40); b.textContent = '+1 round (' + timer.amrap + ')'; break;
+      case 'tEnd': if (confirm('End now and log what you did?')) { timer.end = Date.now(); tStop(true); } break;
+      case 'tSave': tSave(); break;
+      case 'tDiscard': if (confirm('Discard this timed workout?')) { timer = null; render(); } break;
+      case 'progM': prog.metric = v; render(); break;
+      case 'progR': prog.range = v; render(); break;
+      case 'mKind': mKind = v; render(); break;
+      case 'mSave':
+        var mv = LH.parseInches($('#mIn').value);
+        if (mv == null) { toast('Enter inches between 3 and 100'); break; }
+        var dd = today();
+        S.measures = S.measures.filter(function (m) { return !(m.day === dd && m.kind === mKind); });
+        S.measures.push({ day: dd, kind: mKind, v: mv }); save(); toast(mKind + ' saved'); render(); break;
+      case 'mDel': S.measures = S.measures.filter(function (m) { return !(m.day === v && m.kind === mKind); }); save(); render(); break;
       case 'restStop': stopRest(); break;
       case 'restAdd': restEnd = Math.max(Date.now() + 1000, restEnd + (+v) * 1000); S.restEnd = restEnd; save(); drawRest(); break;
       case 'openW': openWorkout = +v; render(); window.scrollTo(0, 0); break;
@@ -483,6 +842,12 @@
     if (el.id === 'exSearch') {
       var q = el.value.toLowerCase();
       document.querySelectorAll('#exList button').forEach(function (b) { b.hidden = b.dataset.name.indexOf(q) < 0; });
+      return;
+    }
+    if (el.dataset.tr && timer) {
+      var tr = timer.res[+el.dataset.v] = timer.res[+el.dataset.v] || {};
+      tr[el.dataset.tr] = el.dataset.tr === 'r' ? (num(el.value) == null ? 0 : Math.max(0, Math.round(num(el.value)))) : num(el.value);
+      var tb = $('#tbest'); if (tb) tb.innerHTML = tBestLine();
       return;
     }
     if (el.dataset.set) {
@@ -508,6 +873,7 @@
       S.plan = null; save(); return;
     }
     if (el.id === 'importFile' && el.files[0]) importBackup(el.files[0]);
+    if (el.dataset.in === 'progEx') { prog.ex = +el.value; prog.metric = null; render(); return; }
   });
   $('#sheet').addEventListener('click', function (ev) { if (ev.target.id === 'sheet') closeSheet(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.active) render(); else drawRest(); } });

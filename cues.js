@@ -719,6 +719,735 @@ var LH_CUES = {
 "Jump slightly higher for the double pass."
 ],
 "mistake": "Bending the knees and kicking the feet back."
+},
+"Pause Squat": {
+"setup": "Same setup as a back squat, a bit lighter.",
+"cues": [
+"Sit to depth and hold 2 seconds, stay tight.",
+"Keep your brace through the pause.",
+"Drive up hard out of the hole."
+],
+"mistake": "Relaxing at the bottom and bouncing out."
+},
+"Box Squat": {
+"setup": "Box behind you at about parallel, bar on upper back.",
+"cues": [
+"Sit back until you touch the box lightly.",
+"Stay braced; don't relax onto the box.",
+"Drive up through the heels."
+],
+"mistake": "Crashing down onto the box."
+},
+"Good Morning": {
+"setup": "Bar on upper back, feet hip width, soft knees.",
+"cues": [
+"Push hips back, chest goes forward.",
+"Keep the back flat the whole way.",
+"Stop at a hamstring stretch, then stand tall."
+],
+"mistake": "Going too heavy and rounding the back."
+},
+"Pendlay Row": {
+"setup": "Torso near parallel to the floor, bar on the floor.",
+"cues": [
+"Pull explosively to the lower chest.",
+"Back stays still; only the arms and bar move.",
+"Set the bar down fully each rep."
+],
+"mistake": "Standing up as the bar rises."
+},
+"Floor Press": {
+"setup": "Lie under the bar in a rack, knees bent or legs flat.",
+"cues": [
+"Lower until your upper arms touch the floor.",
+"Pause briefly, then press.",
+"Elbows about 45 degrees from your sides."
+],
+"mistake": "Slamming the elbows into the floor."
+},
+"Push Press": {
+"setup": "Bar on front delts, feet hip width.",
+"cues": [
+"Dip a few inches by bending the knees, torso upright.",
+"Drive up with the legs and press the bar overhead.",
+"Finish with the bar over mid-foot, head through."
+],
+"mistake": "Dipping too deep or leaning forward."
+},
+"Barbell Lunge": {
+"setup": "Bar on upper back, stand tall.",
+"cues": [
+"Step forward and drop the back knee toward the floor.",
+"Front knee tracks over the toes.",
+"Push through the front heel to return."
+],
+"mistake": "Short steps that push the knee way past the toes."
+},
+"Barbell Shrug": {
+"setup": "Stand holding the bar at your thighs, shoulder-width grip.",
+"cues": [
+"Lift your shoulders straight up toward your ears.",
+"Squeeze for a second at the top.",
+"Lower slowly."
+],
+"mistake": "Rolling the shoulders or using the legs."
+},
+"Hang Power Clean": {
+"setup": "Bar at mid-thigh, hip hinge, arms straight.",
+"cues": [
+"Jump with the hips and shrug.",
+"Pull under fast and catch on the front delts.",
+"Elbows whip forward in the catch."
+],
+"mistake": "Pulling early with the arms."
+},
+"Decline Bench Press": {
+"setup": "Bench in decline, feet locked in, spotter advised.",
+"cues": [
+"Lower the bar to the lower chest.",
+"Elbows about 45 degrees.",
+"Press back up over the shoulders."
+],
+"mistake": "Bouncing the bar off the chest."
+},
+"Landmine Row": {
+"setup": "Straddle the bar, hinge forward, hands on the bar end or a handle.",
+"cues": [
+"Pull the bar toward your chest.",
+"Squeeze the shoulder blades together.",
+"Lower under control."
+],
+"mistake": "Standing up as you pull."
+},
+"Landmine Squat": {
+"setup": "Hold the bar end at your chest, feet shoulder width.",
+"cues": [
+"Sit down between your heels.",
+"Chest stays up against the bar.",
+"Drive up through mid-foot."
+],
+"mistake": "Letting the chest fall forward."
+},
+"Arnold Press": {
+"setup": "Sit or stand, dumbbells at chin height, palms facing you.",
+"cues": [
+"Rotate palms forward as you press up.",
+"Finish with arms straight overhead.",
+"Reverse the rotation on the way down."
+],
+"mistake": "Arching the lower back to finish the rep."
+},
+"Dumbbell Pullover": {
+"setup": "Lie across or along a bench holding one dumbbell over your chest.",
+"cues": [
+"Lower it behind your head with slightly bent elbows.",
+"Feel the stretch in the lats and chest.",
+"Pull it back over your chest."
+],
+"mistake": "Bending the elbows a lot so it becomes a triceps move."
+},
+"Incline Dumbbell Curl": {
+"setup": "Bench at about 45 degrees, arms hanging straight down.",
+"cues": [
+"Curl without moving your upper arms.",
+"Squeeze at the top.",
+"Lower all the way to a full stretch."
+],
+"mistake": "Swinging the elbows forward."
+},
+"Concentration Curl": {
+"setup": "Sit, elbow braced on the inside of your thigh.",
+"cues": [
+"Curl the dumbbell toward your shoulder.",
+"Squeeze hard at the top.",
+"Lower slowly to full extension."
+],
+"mistake": "Lifting the elbow off the thigh."
+},
+"Dumbbell Skull Crusher": {
+"setup": "Lie on a bench, dumbbells over your chest, palms facing each other.",
+"cues": [
+"Bend only at the elbows, lowering beside your head.",
+"Upper arms stay still.",
+"Extend back to straight arms."
+],
+"mistake": "Elbows flaring wide."
+},
+"Dumbbell Kickback": {
+"setup": "Hinge forward, upper arm tight to your side and parallel to the floor.",
+"cues": [
+"Straighten the arm behind you.",
+"Squeeze the triceps for a second.",
+"Lower without moving the upper arm."
+],
+"mistake": "Swinging the weight."
+},
+"Dumbbell Front Raise": {
+"setup": "Stand tall, dumbbells in front of thighs.",
+"cues": [
+"Raise to shoulder height with slightly bent elbows.",
+"Pause briefly.",
+"Lower slowly."
+],
+"mistake": "Leaning back and swinging."
+},
+"Dumbbell Shrug": {
+"setup": "Stand tall, dumbbells at your sides.",
+"cues": [
+"Lift shoulders straight up to the ears.",
+"Squeeze for a second.",
+"Lower slowly."
+],
+"mistake": "Rolling the shoulders."
+},
+"Single-Leg Romanian Deadlift": {
+"setup": "Stand on one leg holding a dumbbell in the opposite hand.",
+"cues": [
+"Hinge at the hip; back leg rises behind you.",
+"Keep hips square to the floor.",
+"Stand back up by squeezing the glute."
+],
+"mistake": "Twisting the hips open."
+},
+"Dumbbell Snatch": {
+"setup": "Dumbbell between your feet, hinge and grab it with one hand.",
+"cues": [
+"Jump with the hips to drive it up.",
+"Punch it overhead in one move.",
+"Lock out with the arm by your ear."
+],
+"mistake": "Pressing it out slowly instead of using the hips."
+},
+"Dumbbell Floor Press": {
+"setup": "Lie on the floor, knees bent, dumbbells over your chest.",
+"cues": [
+"Lower until your upper arms touch the floor.",
+"Pause, then press.",
+"Elbows about 45 degrees."
+],
+"mistake": "Dropping the elbows hard onto the floor."
+},
+"Chest-Supported Dumbbell Row": {
+"setup": "Lie face down on an incline bench, dumbbells hanging.",
+"cues": [
+"Row the dumbbells toward your hips.",
+"Squeeze the shoulder blades together.",
+"Lower to a full stretch."
+],
+"mistake": "Lifting the chest off the bench."
+},
+"Renegade Row": {
+"setup": "Plank on two dumbbells, feet wide.",
+"cues": [
+"Row one dumbbell while bracing hard.",
+"Keep the hips level.",
+"Alternate sides."
+],
+"mistake": "Rotating the hips to lift."
+},
+"Dumbbell Calf Raise": {
+"setup": "Stand on a step edge holding dumbbells.",
+"cues": [
+"Rise as high as you can onto your toes.",
+"Pause at the top.",
+"Lower to a deep stretch."
+],
+"mistake": "Bouncing at the bottom."
+},
+"Zottman Curl": {
+"setup": "Stand, palms facing up.",
+"cues": [
+"Curl up with palms up.",
+"At the top, turn the palms down.",
+"Lower slowly with palms down."
+],
+"mistake": "Rushing the lowering part."
+},
+"Dumbbell Reverse Lunge": {
+"setup": "Stand tall, dumbbells at your sides.",
+"cues": [
+"Step back and lower the back knee.",
+"Front shin stays fairly vertical.",
+"Push through the front heel to stand."
+],
+"mistake": "Leaning far forward."
+},
+"Cable Lateral Raise": {
+"setup": "Cable at the lowest setting, handle in the far hand.",
+"cues": [
+"Raise your arm out to the side to shoulder height.",
+"Lead with the elbow.",
+"Lower slowly."
+],
+"mistake": "Shrugging the shoulder up."
+},
+"Cable Overhead Triceps Extension": {
+"setup": "Face away from a low cable, rope behind your head.",
+"cues": [
+"Extend your arms forward and up.",
+"Elbows stay pointed forward.",
+"Return to a deep stretch."
+],
+"mistake": "Elbows flaring out."
+},
+"Straight-Arm Pulldown": {
+"setup": "Face a high cable, arms straight, slight forward lean.",
+"cues": [
+"Pull the bar down to your thighs.",
+"Keep arms straight the whole time.",
+"Return under control."
+],
+"mistake": "Bending the elbows into a pushdown."
+},
+"Low-to-High Cable Fly": {
+"setup": "Handles at the low setting, step forward.",
+"cues": [
+"Sweep your hands up and together to chest height.",
+"Slight bend in the elbows.",
+"Return slowly to a stretch."
+],
+"mistake": "Turning it into a front raise."
+},
+"Cable Glute Kickback": {
+"setup": "Ankle strap on a low cable, hold the frame.",
+"cues": [
+"Kick the leg straight back.",
+"Squeeze the glute at the top.",
+"Return slowly."
+],
+"mistake": "Arching the lower back."
+},
+"Pallof Press": {
+"setup": "Stand side-on to a chest-high cable, handle at your chest.",
+"cues": [
+"Press the handle straight out.",
+"Don't let the cable twist you.",
+"Bring it back to the chest."
+],
+"mistake": "Rotating toward the cable."
+},
+"Cable Crunch": {
+"setup": "Kneel facing a high cable, rope by your head.",
+"cues": [
+"Crunch down, ribs toward hips.",
+"Hips stay still.",
+"Return slowly."
+],
+"mistake": "Pulling with the arms or sitting back."
+},
+"Cable Pull-Through": {
+"setup": "Face away from a low cable, rope between your legs.",
+"cues": [
+"Hinge back, letting the rope pull through.",
+"Keep the back flat.",
+"Snap the hips forward and squeeze."
+],
+"mistake": "Squatting instead of hinging."
+},
+"Single-Arm Cable Row": {
+"setup": "Cable at chest height, one handle.",
+"cues": [
+"Row the handle to your side.",
+"Elbow tight to your body.",
+"Reach forward for a stretch."
+],
+"mistake": "Twisting the torso to pull."
+},
+"Close-Grip Lat Pulldown": {
+"setup": "Narrow handle, thighs locked under the pads.",
+"cues": [
+"Pull the handle to your upper chest.",
+"Drive the elbows down to your sides.",
+"Return to full stretch."
+],
+"mistake": "Leaning way back to move the weight."
+},
+"Smith Machine Shoulder Press": {
+"setup": "Bench upright under the Smith bar.",
+"cues": [
+"Press from chin height to arms straight.",
+"Keep your back on the bench.",
+"Lower to chin height."
+],
+"mistake": "Arching off the bench."
+},
+"Smith Machine Bench Press": {
+"setup": "Bench under the bar so it lowers to mid-chest.",
+"cues": [
+"Lower under control.",
+"Elbows about 45 degrees.",
+"Press back up."
+],
+"mistake": "Bouncing off the chest."
+},
+"Leg Press Calf Raise": {
+"setup": "Balls of your feet on the bottom edge of the platform, knees straight.",
+"cues": [
+"Press through the toes.",
+"Pause at the top.",
+"Lower to a deep stretch."
+],
+"mistake": "Bending the knees to help."
+},
+"Single-Leg Leg Press": {
+"setup": "One foot mid-platform.",
+"cues": [
+"Lower until the knee is about 90 degrees.",
+"Knee tracks over toes.",
+"Press through the whole foot."
+],
+"mistake": "Hips rolling off the seat."
+},
+"Wide-Grip Seated Row": {
+"setup": "Wide bar on the seated row, chest up.",
+"cues": [
+"Pull the bar to your upper stomach.",
+"Elbows go out and back.",
+"Return to a stretch without rounding."
+],
+"mistake": "Rocking the torso back and forth."
+},
+"Incline Machine Press": {
+"setup": "Seat set so handles line up with upper chest.",
+"cues": [
+"Press out until arms are straight.",
+"Shoulder blades stay back.",
+"Return slowly."
+],
+"mistake": "Shoulders rolling forward."
+},
+"EZ Bar Preacher Curl": {
+"setup": "Upper arms on the preacher pad or an incline bench.",
+"cues": [
+"Curl the bar up.",
+"Squeeze at the top.",
+"Lower to almost straight arms."
+],
+"mistake": "Dropping fast at the bottom."
+},
+"EZ Bar Reverse Curl": {
+"setup": "Overhand grip, arms at your sides.",
+"cues": [
+"Curl the bar up with palms down.",
+"Wrists stay straight.",
+"Lower slowly."
+],
+"mistake": "Swinging the hips."
+},
+"Diamond Push-Up": {
+"setup": "Hands together under your chest, thumbs and fingers touching.",
+"cues": [
+"Lower your chest to your hands.",
+"Body stays in a straight line.",
+"Press back up."
+],
+"mistake": "Hips sagging."
+},
+"Decline Push-Up": {
+"setup": "Feet on a bench, hands on the floor.",
+"cues": [
+"Lower your chest toward the floor.",
+"Keep a straight line from head to heels.",
+"Press back up."
+],
+"mistake": "Piking the hips up."
+},
+"Inverted Row": {
+"setup": "Bar in a rack at waist height, hang under it, body straight.",
+"cues": [
+"Pull your chest to the bar.",
+"Squeeze the shoulder blades.",
+"Lower to straight arms."
+],
+"mistake": "Hips dropping."
+},
+"Plank (seconds)": {
+"setup": "Forearms under shoulders, body straight. Reps = seconds held.",
+"cues": [
+"Squeeze glutes and brace.",
+"Push the floor away.",
+"Breathe steadily."
+],
+"mistake": "Hips sagging or piked high."
+},
+"Side Plank (seconds)": {
+"setup": "On one forearm, feet stacked. Reps = seconds held.",
+"cues": [
+"Lift the hips into a straight line.",
+"Elbow under the shoulder.",
+"Hold and breathe."
+],
+"mistake": "Hips sagging."
+},
+"Hollow Body Hold (seconds)": {
+"setup": "Lie on your back, arms overhead. Reps = seconds held.",
+"cues": [
+"Press the lower back into the floor.",
+"Lift shoulders and legs a few inches.",
+"Hold and breathe."
+],
+"mistake": "Lower back peeling off the floor."
+},
+"Dead Bug": {
+"setup": "Lie on your back, arms up, knees bent at 90 degrees.",
+"cues": [
+"Lower the opposite arm and leg slowly.",
+"Keep the lower back flat.",
+"Switch sides."
+],
+"mistake": "Rushing the reps."
+},
+"Bicycle Crunch": {
+"setup": "Lie on your back, hands by your head.",
+"cues": [
+"Bring elbow toward the opposite knee.",
+"Extend the other leg.",
+"Alternate sides with control."
+],
+"mistake": "Pulling on the neck."
+},
+"Russian Twist": {
+"setup": "Sit, lean back slightly, feet up or down.",
+"cues": [
+"Rotate your torso side to side.",
+"Move the shoulders, not just the arms.",
+"Keep the chest up."
+],
+"mistake": "Rounding the back."
+},
+"Single-Leg Glute Bridge": {
+"setup": "Lie on your back, one foot planted, other leg up.",
+"cues": [
+"Drive through the heel to lift the hips.",
+"Squeeze the glute at the top.",
+"Lower slowly."
+],
+"mistake": "Hips tilting to one side."
+},
+"Nordic Hamstring Curl": {
+"setup": "Kneel with ankles anchored under something solid.",
+"cues": [
+"Lower your body forward as slowly as you can.",
+"Keep hips straight.",
+"Catch with your hands, push back up."
+],
+"mistake": "Bending at the hips."
+},
+"Wall Sit (seconds)": {
+"setup": "Back on a wall, thighs parallel to the floor. Reps = seconds held.",
+"cues": [
+"Knees over ankles.",
+"Press your back into the wall.",
+"Breathe and hold."
+],
+"mistake": "Knees caving in."
+},
+"Pistol Squat": {
+"setup": "Stand on one leg, other leg out front.",
+"cues": [
+"Sit down slowly on the standing leg.",
+"Arms forward for balance.",
+"Drive up through the heel."
+],
+"mistake": "Heel lifting off the floor."
+},
+"Jumping Lunge": {
+"setup": "Start in a lunge.",
+"cues": [
+"Jump and switch legs in the air.",
+"Land softly back in a lunge.",
+"Keep the chest up."
+],
+"mistake": "Landing hard on stiff legs."
+},
+"Bench Dip": {
+"setup": "Hands on a bench behind you, legs out front.",
+"cues": [
+"Lower until elbows are at 90 degrees.",
+"Keep your back close to the bench.",
+"Press back up."
+],
+"mistake": "Going too deep and straining the shoulders."
+},
+"Muscle-Up": {
+"setup": "Hang with a false grip if you can.",
+"cues": [
+"Pull explosively to the chest.",
+"Turn the wrists over the bar.",
+"Press out to straight arms."
+],
+"mistake": "Kipping one arm over at a time."
+},
+"Toes-to-Bar": {
+"setup": "Hang from the bar.",
+"cues": [
+"Brace and lift your toes to the bar.",
+"Push down on the bar with straight arms.",
+"Control the swing."
+],
+"mistake": "Wild swinging between reps."
+},
+"Handstand Push-Up": {
+"setup": "Kick up into a handstand against a wall.",
+"cues": [
+"Lower your head to the floor under control.",
+"Elbows stay over the wrists.",
+"Press back to straight arms."
+],
+"mistake": "Crashing onto your head."
+},
+"Bear Crawl (yards)": {
+"setup": "Hands and feet on the floor, knees an inch up. Reps = yards.",
+"cues": [
+"Move the opposite hand and foot together.",
+"Keep the back flat.",
+"Small, quick steps."
+],
+"mistake": "Hips high in the air."
+},
+"Single-Leg Calf Raise": {
+"setup": "Stand on one foot on a step edge.",
+"cues": [
+"Rise as high as you can.",
+"Pause at the top.",
+"Lower to a full stretch."
+],
+"mistake": "Bouncing the reps."
+},
+"Superman": {
+"setup": "Lie face down, arms overhead.",
+"cues": [
+"Lift arms, chest and legs off the floor.",
+"Squeeze glutes and upper back.",
+"Lower slowly."
+],
+"mistake": "Cranking the neck up."
+},
+"Back Extension": {
+"setup": "Hips on the pad, feet locked.",
+"cues": [
+"Lower your torso by hinging at the hips.",
+"Rise until your body is straight.",
+"Squeeze the glutes at the top."
+],
+"mistake": "Hyperextending past straight."
+},
+"Broad Jump": {
+"setup": "Feet hip width, arms back.",
+"cues": [
+"Swing the arms and jump forward.",
+"Land softly with bent knees.",
+"Reset before the next jump."
+],
+"mistake": "Landing on straight legs."
+},
+"Kettlebell Snatch": {
+"setup": "Bell between your feet, hinge and grab it with one hand.",
+"cues": [
+"Hike it back and drive the hips.",
+"Punch through as the bell rises to lockout.",
+"Lower with control."
+],
+"mistake": "Letting the bell flip and bang the wrist."
+},
+"Kettlebell Single-Arm Row": {
+"setup": "Hinge with one hand on a bench or knee.",
+"cues": [
+"Row the bell to your hip.",
+"Elbow tight to the body.",
+"Lower to a full stretch."
+],
+"mistake": "Twisting the torso."
+},
+"Kettlebell Windmill": {
+"setup": "Bell locked out overhead, feet turned away.",
+"cues": [
+"Push the hips out and lower your free hand down the leg.",
+"Eyes on the bell, arm stays vertical.",
+"Return to standing."
+],
+"mistake": "Bending the overhead elbow."
+},
+"Kettlebell Deadlift": {
+"setup": "Bell between your feet.",
+"cues": [
+"Hinge, grab the handle, flat back.",
+"Stand up by driving the hips forward.",
+"Lower by hinging back."
+],
+"mistake": "Squatting the bell up with a round back."
+},
+"Sled Drag (lengths)": {
+"setup": "Strap or handles attached, walk backward or forward.",
+"cues": [
+"Short, powerful steps.",
+"Stay low and lean into it.",
+"Keep tension on the rope."
+],
+"mistake": "Standing up tall and losing drive."
+},
+"Sandbag Clean": {
+"setup": "Bag between your feet, hinge and grab underneath.",
+"cues": [
+"Extend the hips to pop the bag up.",
+"Catch it at your chest.",
+"Drop it back down with control."
+],
+"mistake": "Lifting with a rounded back."
+},
+"Sandbag Over Shoulder": {
+"setup": "Bag on the floor between your feet.",
+"cues": [
+"Lift it to your lap.",
+"Drive the hips to throw it over one shoulder.",
+"Alternate shoulders."
+],
+"mistake": "Using only the arms."
+},
+"Med Ball Rotational Throw": {
+"setup": "Stand side-on to a wall, ball at your hip.",
+"cues": [
+"Rotate from the hips and throw it at the wall.",
+"Catch and reset.",
+"Switch sides each set."
+],
+"mistake": "Throwing with just the arms."
+},
+"Band Face Pull": {
+"setup": "Band anchored at face height.",
+"cues": [
+"Pull toward your forehead, hands apart.",
+"Elbows high and out.",
+"Return slowly."
+],
+"mistake": "Leaning back to pull."
+},
+"Suspension Hamstring Curl": {
+"setup": "Lie on your back, heels in the straps.",
+"cues": [
+"Lift the hips.",
+"Curl the heels toward your glutes.",
+"Extend slowly."
+],
+"mistake": "Hips dropping during the curl."
+},
+"Treadmill Run (minutes)": {
+"setup": "Set a pace you can hold. Reps = minutes.",
+"cues": [
+"Short, quick steps.",
+"Stay tall and relaxed.",
+"Land under your hips."
+],
+"mistake": "Holding the rails."
+},
+"Stationary Bike (calories)": {
+"setup": "Seat at hip height. Reps = calories.",
+"cues": [
+"Push and pull through the pedals.",
+"Keep the upper body quiet.",
+"Steady breathing."
+],
+"mistake": "Seat too low, knees jammed."
 }
 };
 if (typeof module !== "undefined") module.exports = LH_CUES;
