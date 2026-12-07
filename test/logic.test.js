@@ -151,4 +151,78 @@ t('plain routine follows 5-week block', () => {
   assert.strictEqual(dl.items[0].sets[0].w, Math.round(off.items[0].sets[0].w * 0.9 / 5) * 5);
   plan(5, null).items.forEach(i => i.sets.forEach(x => assert.strictEqual(x.w, null)));
 });
+// ---- 2.3: Hero (Android CharacterEngine port) ----
+{
+  const D = 864e5, wk0 = LH.weekStart(Date.UTC(2026, 11, 9, 12)), hn = wk0 + 3 * D + 12 * 36e5; // Thursday noon
+  const rec = (t, ex, w, reps, muscle, wid) => ({ start: t, exerciseId: ex, name: 'X', muscle: muscle || 'Chest', secondary: '', w, reps, workoutId: wid || t });
+  t('hero xp: set + volume + workout + PR', () => {
+    const recs = [rec(hn - 2 * D, 1, 100, 10, 'Chest', 1), rec(hn - D, 1, 110, 10, 'Chest', 2)];
+    const h = LH.hero(recs, [{ start: hn - 2 * D, vol: 1000 }, { start: hn - D, vol: 1100 }], [], {}, {}, hn);
+    // sets: 10+20, 10+22; workouts 2x50; PR +100; streak this week (2 workouts) 1x150
+    assert.strictEqual(h.xp, 30 + 32 + 100 + 100 + 150); assert.strictEqual(h.prs, 1); assert.strictEqual(h.streak, 1);
+  });
+  t('hero xp capped 600 per muscle per week', () => {
+    const recs = Array.from({ length: 30 }, (_, i) => rec(hn - D, 1, 100, 10, 'Chest', 1));
+    assert.strictEqual(LH.hero(recs, [], [], {}, {}, hn).xp, 600);
+  });
+  t('streak counts last week when this week is still open', () => {
+    const ws = [hn - 8 * D, hn - 9 * D, hn - 15 * D, hn - 16 * D].map(s => ({ start: s, vol: 0 }));
+    assert.strictEqual(LH.hero([], ws, [], {}, {}, hn).streak, 2);
+  });
+  t('streak breaks on a 1-workout week', () => {
+    const ws = [hn - 8 * D, hn - 9 * D, hn - 15 * D, hn - 22 * D, hn - 23 * D].map(s => ({ start: s, vol: 0 }));
+    assert.strictEqual(LH.hero([], ws, [], {}, {}, hn).streak, 1);
+  });
+  t('ranks match Android', () => {
+    assert.strictEqual(LH.rankFor(1), 'Recruit'); assert.strictEqual(LH.rankFor(3), 'Private'); assert.strictEqual(LH.rankFor(50), 'Sergeant Major');
+    assert.strictEqual(LH.rankFor(10, 'fantasy'), 'Captain');
+  });
+  t('quests: legs twice, weigh-ins, train 3', () => {
+    const recs = [rec(hn - D, 2, 200, 5, 'Quads', 10), rec(hn - 2 * D, 2, 200, 5, 'Glutes', 11)];
+    const day = d => new Date(hn - d * D).toISOString().slice(0, 10);
+    const h = LH.hero(recs, [{ start: hn - D, vol: 0 }, { start: hn - 2 * D, vol: 0 }], [day(0), day(1)], {}, {}, hn);
+    const q = Object.fromEntries(h.quests.map(x => [x.title, x.progress]));
+    assert.strictEqual(q['Hit legs twice this week'], 2); assert.strictEqual(q['Train 3 times this week'], 2); assert.strictEqual(q['Log body weight 3 times'], 2);
+  });
+  t('strength score + bench achievement', () => {
+    const r = { start: hn - D, exerciseId: 9, name: 'Barbell Bench Press', muscle: 'Chest', secondary: '', w: 200, reps: 3, workoutId: 1 };
+    const h = LH.hero([r], [{ start: hn - D, vol: 600 }], [], {}, { bw: 200 }, hn);
+    assert.ok(h.score && h.score.lifts[0].ratio > 1); assert.ok(h.achievements.find(a => a.title === 'Bodyweight Bench').unlocked);
+    assert.strictEqual(LH.hero([r], [], [], {}, {}, hn).score, null);
+  });
+  t('stage and attributes in range', () => {
+    const h = LH.hero([], [], [], {}, { goal: 'STRENGTH' }, hn);
+    assert.strictEqual(h.stageName, 'Recruit'); assert.strictEqual(h.heroClass, 'Juggernaut'); assert.strictEqual(h.nextStageLevel, 5);
+    h.attributes.forEach(a => assert.ok(a.value >= 1 && a.value <= 99));
+  });
+}
+
+// ---- 2.4: XP report + weekly hard-sets quest (Android v0.17) ----
+{
+  const D = 864e5, hn = LH.weekStart(Date.UTC(2026, 11, 9, 12)) + 3 * D + 12 * 36e5;
+  const rec = (t, muscle, w, reps, wid) => ({ start: t, exerciseId: 1, name: 'X', muscle, secondary: '', w, reps, workoutId: wid || t });
+  t('sets quest counts muscles at 10+', () => {
+    const recs = [...Array(10)].map(() => rec(hn - D, 'Chest', 100, 8)).concat([...Array(10)].map(() => rec(hn - D, 'Back', 100, 8)), [...Array(9)].map(() => rec(hn - D, 'Quads', 100, 8)));
+    assert.strictEqual(LH.setsQuestProgress(recs, hn), 2);
+    const q = LH.hero(recs, [{ start: hn - D, vol: 0 }], [], {}, {}, hn).quests.find(x => x.title === LH.SETS_QUEST);
+    assert.strictEqual(q.target, 6); assert.strictEqual(q.done, false);
+    assert.strictEqual(LH.setsQuestProgress([...Array(12)].map(() => rec(hn - 8 * D, 'Chest', 100, 8)), hn), 0);
+  });
+  t('report: xp, PR, streak, unlocks (same numbers as Android GamifyTest)', () => {
+    const first = [rec(hn - 2 * D, 'Chest', 100, 10, 1)];
+    const b = LH.hero(first, [{ start: hn - 2 * D, vol: 1000 }], [], {}, {}, hn);
+    const a = LH.hero(first.concat(rec(hn - D, 'Chest', 110, 10, 2)), [{ start: hn - 2 * D, vol: 1000 }, { start: hn - D, vol: 1100 }], [], {}, {}, hn);
+    const r = LH.heroReport(b, a);
+    assert.strictEqual(r.xpGained, 332); assert.strictEqual(r.newPrs, 1); assert.ok(r.streakUp); assert.strictEqual(r.streak, 1);
+    assert.ok(r.unlocked.includes('Record Breaker')); assert.ok(!r.unlocked.includes('First Blood'));
+  });
+  t('report: level up from nothing, no repeats', () => {
+    const b = LH.hero([], [], [], {}, {}, hn), a = LH.hero([rec(hn - D, 'Quads', 200, 10, 1)], [{ start: hn - D, vol: 2000 }], [], {}, {}, hn);
+    const r = LH.heroReport(b, a);
+    assert.ok(r.leveledUp); assert.strictEqual(r.levelBefore, 1); assert.strictEqual(r.newStage, null); assert.deepStrictEqual(r.questsDone, []);
+    assert.ok(r.unlocked.includes('First Blood'));
+    const same = LH.heroReport(a, a); assert.ok(same.xpGained === 0 && !same.unlocked.length && !same.leveledUp);
+  });
+}
+
 console.log(pass + ' passed');

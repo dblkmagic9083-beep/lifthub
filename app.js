@@ -16,9 +16,9 @@
     return {
       v: 1,
       settings: { name: '', goal: 'HYPERTROPHY', minutes: 60, gear: PRESETS.Gym.slice(), dbMax: 0, kbMax: 0, bar: 45, autoDeload: true, cycleStart: 0,
-        lifter: { sex: null, exp: null, heightIn: null, bw: null }, split: 'AUTO', splitDay: 0 },
+        lifter: { sex: null, exp: null, heightIn: null, bw: null }, split: 'AUTO', splitDay: 0, rankStyle: 'military' },
       workouts: [], active: null, plan: null, swapOuts: {}, lastBackup: 0,
-      notes: {}, locks: {}, measures: [], routines: []
+      notes: {}, locks: {}, measures: [], routines: [], weighIns: []
     };
   }
   var S;
@@ -63,6 +63,17 @@
       });
     });
     return out.sort(function (a, b) { return a.start - b.start; });
+  }
+  var PATTERN = {}; EX.forEach(function (e) { PATTERN[e.id] = e.pattern; });
+  /** The character sheet (Android CharacterEngine port). Body weight = latest weigh-in, else the lifter profile. */
+  function heroNow() {
+    var ws = S.workouts.map(function (w) {
+      var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); }); return { start: w.start, vol: vol };
+    });
+    var wi = S.weighIns.slice().sort(function (a, b) { return a.day < b.day ? -1 : 1; });
+    var bw = wi.length ? wi[wi.length - 1].lb : S.settings.lifter.bw;
+    return LH.hero(records(), ws, wi.map(function (x) { return x.day; }), PATTERN,
+      { goal: S.settings.goal, rankStyle: S.settings.rankStyle, bw: bw }, Date.now());
   }
 
   // ---------- rest timer (on screen; iPhone web apps can't alarm with the screen off) ----------
@@ -264,10 +275,11 @@
     w.items = w.items.filter(function (it) { return it.sets.length; });
     w.end = Date.now();
     if (!w.items.length) { S.active = null; stopRest(); save(); toast('No checked sets, nothing saved'); render(); return; }
+    var before = heroNow();
     S.workouts.push(w); S.active = null; S.plan = null; stopRest(); save();
     var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); });
     toast('Saved. Volume ' + Math.round(vol).toLocaleString() + ' lb');
-    tab = 'history'; render();
+    tab = 'history'; render(); xpReport(before);
   }
 
   // ---------- timed workouts (Tabata, EMOM, AMRAP, intervals) ----------
@@ -391,8 +403,9 @@
     });
     if (!items.length) { toast('Enter reps for at least one exercise'); return; }
     var note = LH.timerSummary(tSettings(), T.ex.length, T.ph) + (T.format === 'AMRAP' && T.amrap > 0 ? ', ' + T.amrap + ' rounds' : '');
+    var before = heroNow();
     S.workouts.push({ id: Date.now(), start: T.start, end: Math.max(T.end || Date.now(), T.start + 60000), note: note, items: items });
-    save(); timer = null; toast('Saved'); tab = 'history'; render();
+    save(); timer = null; toast('Saved'); tab = 'history'; render(); xpReport(before);
   }
 
   // ---------- PR alerts ----------
@@ -441,10 +454,10 @@
   var tab = 'today', openWorkout = null;
 
   function header() {
-    var recs = records(), xp = LH.xpTotal(recs), lv = LH.levelFrom(xp);
+    var hr = heroNow();
     var name = S.settings.name ? esc(S.settings.name) : 'Lifter';
-    $('#top').innerHTML = '<h1>LIFT <b>HUB</b></h1><div class="sub">' + name + ' · Lv ' + lv.level + ' ' + LH.rankFor(lv.level) +
-      ' · ' + lv.into + '/' + lv.need + ' XP</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.round(100 * lv.into / lv.need) + '%"></i></div>';
+    $('#top').innerHTML = '<h1>LIFT <b>HUB</b></h1><div class="sub">' + name + ' · Lv ' + hr.level + ' ' + esc(hr.rank) +
+      ' · ' + hr.into + '/' + hr.need + ' XP' + (hr.streak ? ' · 🔥 ' + hr.streak + ' wk' : '') + '</div><div class="bar" style="margin-top:6px"><i style="width:' + Math.round(100 * hr.into / hr.need) + '%"></i></div>';
   }
 
   function goalSeg() {
@@ -699,10 +712,65 @@
   }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
+  /** After a save: XP earned, level/rank/stage ups, PRs, streak, quests and achievements. */
+  function xpReport(before) {
+    var r = LH.heroReport(before, heroNow());
+    var h = '<div class="xprep"><div class="lbl">' + (r.leveledUp ? 'LEVEL UP!' : 'WORKOUT SAVED') + '</div>' +
+      '<h2>' + (r.leveledUp ? 'Level ' + r.levelAfter : '+' + r.xpGained + ' XP') + '</h2>' +
+      (r.leveledUp ? '<div class="acc big">+' + r.xpGained + ' XP</div>' : '') +
+      (r.newRank ? '<div>New rank: <b>' + esc(r.newRank) + '</b></div>' : '') +
+      (r.newStage ? '<div>Your hero is now a <b>' + esc(r.newStage) + '</b></div>' : '') +
+      '<div class="bar" style="margin:10px 0 4px"><i style="width:' + Math.round(100 * r.into / r.need) + '%"></i></div>' +
+      '<div class="dim small">' + r.into + ' / ' + r.need + ' XP to level ' + (r.levelAfter + 1) + '</div><div style="margin-top:8px">' +
+      (r.newPrs ? '<div>🏆 ' + r.newPrs + ' PR' + (r.newPrs === 1 ? '' : 's') + ' (+' + r.newPrs * 100 + ' XP)</div>' : '') +
+      (r.streakUp ? '<div>🔥 Streak: ' + r.streak + ' week' + (r.streak === 1 ? '' : 's') + ' (2+ workouts a week)</div>' : '') +
+      r.questsDone.map(function (q) { return '<div>✅ Quest done: ' + esc(q) + '</div>'; }).join('') +
+      r.unlocked.map(function (a) { return '<div>🏅 Achievement: ' + esc(a) + '</div>'; }).join('') +
+      '</div><button class="pri wide" style="margin-top:14px" data-a="closeSheet">Nice</button></div>';
+    sheet(h);
+  }
+  function heroCards() {
+    var hr = heroNow(), name = S.settings.name ? esc(S.settings.name) : 'Lifter';
+    var h = '<div class="card hero"><div class="lbl acc">' + esc(hr.stageName.toUpperCase()) + ' · ' + esc(hr.heroClass.toUpperCase()) + '</div>' +
+      '<h2 style="margin-top:2px">' + name + '</h2><div>Level ' + hr.level + ' · ' + esc(hr.rank) + '</div>' +
+      '<div class="bar" style="margin:8px 0 4px"><i style="width:' + Math.round(100 * hr.into / hr.need) + '%"></i></div>' +
+      '<div class="dim small">' + hr.into + ' / ' + hr.need + ' XP to level ' + (hr.level + 1) + ' · ' + hr.xp.toLocaleString() + ' XP total' +
+      (hr.nextStageLevel ? ' · ' + LH.STAGES[hr.stage + 1] + ' at level ' + hr.nextStageLevel : '') + '</div>' +
+      '<div class="stats" style="margin-top:10px">' + stat(hr.hp + '%', 'HP (recovery)') + stat(hr.streak + ' wk', 'Streak (2+ a week)') + stat(hr.prs, 'PRs') + '</div>' +
+      (hr.score ? '<div class="dim small" style="margin-top:6px">Strength score ' + hr.score.score + ' (' + hr.score.level + ')</div>' : '') + '</div>';
+    h += '<div class="card"><h2>Weekly quests</h2><div class="dim small">Reset Monday.</div>' + hr.quests.map(function (q) {
+      return '<div style="margin-top:8px"><div class="row sp"><span>' + (q.done ? '✅ ' : '') + esc(q.title) + '</span><b class="' + (q.done ? 'ok' : 'acc') + '">' +
+        Math.min(q.progress, q.target) + '/' + q.target + '</b></div><div class="bar' + (q.done ? ' done' : '') + '"><i style="width:' + Math.round(100 * Math.min(1, q.progress / q.target)) + '%"></i></div></div>';
+    }).join('') + '</div>';
+    h += '<div class="card"><h2>Attributes</h2>' + hr.attributes.map(function (a) {
+      return '<div style="margin-top:8px"><div class="row sp"><span><b>' + a.key + '</b> <span class="dim small">' + esc(a.hint) + '</span></span><b>' + a.value + '</b></div>' +
+        '<div class="bar"><i style="width:' + a.value + '%"></i></div></div>';
+    }).join('') + '</div>';
+    h += '<div class="card"><h2>Body parts</h2><div class="muscles">' + hr.parts.map(function (p) {
+      return '<div class="row sp"><span>' + p.name + '</span><span><b>Lv ' + p.level + '</b> <span class="dim small">' + p.sets + ' sets</span></span></div>';
+    }).join('') + '</div></div>';
+    var got = hr.achievements.filter(function (a) { return a.unlocked; }).length;
+    h += '<div class="card"><h2>Achievements <span class="dim">' + got + '/' + hr.achievements.length + '</span></h2><div class="ach">' + hr.achievements.map(function (a) {
+      return '<div class="' + (a.unlocked ? 'on' : '') + '"><b>' + (a.unlocked ? '🏅 ' : '🔒 ') + esc(a.title) + '</b><div class="dim small">' + esc(a.detail) + '</div></div>';
+    }).join('') + '</div></div>';
+    return h;
+  }
+  function weighInCard() {
+    var wi = S.weighIns.slice().sort(function (a, b) { return a.day < b.day ? -1 : 1; });
+    var pts = wi.map(function (m) { return { t: new Date(m.day + 'T12:00:00').getTime(), v: m.lb }; });
+    return '<div class="card"><h2>Body weight</h2><div class="row"><input id="bwIn" inputmode="decimal" placeholder="Weight today (lb)">' +
+      '<button class="pri" data-a="bwSave">Save</button></div>' +
+      '<div class="dim small" style="margin-top:4px">Updates your lifter profile. Counts for VIT and the weigh-in quest.</div>' +
+      trendStats(pts, 'lb') + (pts.length >= 2 ? chart(pts, 'lb') : '') +
+      wi.slice(-4).reverse().map(function (m) {
+        return '<div class="row sp"><span class="dim">' + m.day + '</span><span>' + fmt(m.lb) + ' lb <button class="small ghost" data-a="bwDel" data-v="' + m.day + '">✕</button></span></div>';
+      }).join('') + '</div>';
+  }
+
   function viewRecords() {
     var recs = records();
     var prs = LH.personalRecords(recs, BY);
-    var h = hardSetsCard() + progressCard(recs) + measureCard() + timerBestsCard() + '<div class="card"><h2>Personal records</h2>';
+    var h = heroCards() + hardSetsCard() + weighInCard() + progressCard(recs) + measureCard() + timerBestsCard() + '<div class="card"><h2>Personal records</h2>';
     if (!prs.length) h += '<div class="dim">Log weighted sets to see PRs.</div>';
     else h += '<table><tr><th>Lift</th><th>Heaviest</th><th>Est. 1RM</th></tr>' + prs.map(function (p) {
       return '<tr><td>' + esc(p.name) + '</td><td>' + fmt(p.heaviest) + '</td><td>' + (p.e1rm ? Math.round(p.e1rm) : '-') + '</td></tr>';
@@ -722,7 +790,10 @@
     var st = S.settings, l = st.lifter;
     var h = '<div class="card"><h2>You</h2><label class="f">Name</label><input data-in="name" value="' + esc(st.name) + '" placeholder="Your name">' +
       '<div style="margin-top:12px" class="dim">' + (lifter() ? 'Lifter: ' + esc(l.sex === 'FEMALE' ? 'woman' : 'man') + ', ' + esc(LH.EXPERIENCE.filter(function (x) { return x[0] === l.exp; })[0][1]) + ', ' + fmt(l.bw) + ' lb' : 'Lifter profile not set') + '</div>' +
-      '<button style="margin-top:8px" data-a="profile">Edit lifter profile</button></div>';
+      '<button style="margin-top:8px" data-a="profile">Edit lifter profile</button>' +
+      '<label class="f">Rank names</label><div class="seg">' + [['military', 'Military'], ['fantasy', 'Fantasy']].map(function (r) {
+        return '<button class="' + (st.rankStyle === r[0] ? 'on' : '') + '" data-a="rankStyle" data-v="' + r[0] + '">' + r[1] + '</button>';
+      }).join('') + '</div></div>';
     var bw = blockWeek();
     h += '<div class="card"><div class="row sp"><div><h2>5-week block with deload</h2><div class="dim">Effort ramps: RPE 6-7, 7-8, 8, 8-9, then a deload week.</div></div>' +
       '<button class="small' + (st.autoDeload ? ' pri' : '') + '" data-a="block">' + (st.autoDeload ? 'On' : 'Off') + '</button></div>' +
@@ -744,7 +815,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.2.1 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.4 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -990,6 +1061,15 @@
         var dd = today();
         S.measures = S.measures.filter(function (m) { return !(m.day === dd && m.kind === mKind); });
         S.measures.push({ day: dd, kind: mKind, v: mv }); save(); toast(mKind + ' saved'); render(); break;
+      case 'closeSheet': closeSheet(); break;
+      case 'rankStyle': S.settings.rankStyle = v === 'fantasy' ? 'fantasy' : 'military'; save(); render(); break;
+      case 'bwSave':
+        var bv = num($('#bwIn').value);
+        if (!(bv >= 70 && bv <= 500)) { toast('Body weight must be 70-500 lb'); break; }
+        var bd = today();
+        S.weighIns = S.weighIns.filter(function (m) { return m.day !== bd; });
+        S.weighIns.push({ day: bd, lb: bv }); S.settings.lifter.bw = bv; S.plan = null; save(); toast('Body weight saved'); render(); break;
+      case 'bwDel': S.weighIns = S.weighIns.filter(function (m) { return m.day !== v; }); save(); render(); break;
       case 'mDel': S.measures = S.measures.filter(function (m) { return !(m.day === v && m.kind === mKind); }); save(); render(); break;
       case 'restStop': stopRest(); break;
       case 'restAdd': restEnd = Math.max(Date.now() + 1000, restEnd + (+v) * 1000); S.restEnd = restEnd; save(); drawRest(); break;
