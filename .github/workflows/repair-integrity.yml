@@ -23,11 +23,13 @@ jobs:
         run: |
           test "${GITHUB_REF}" = 'refs/heads/fix/audit-integrity-2026-12-07'
           if [ ! -f AUDIT_REPAIRS.md ]; then python3 .github/scripts/apply_integrity.py; fi
+          for f in .github/scripts/repair_followups*.py; do [ ! -f "$f" ] || python3 "$f"; done
           if ! git diff --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add app.js logic.js index.html sw.js test/feature-audit.js CLAUDE.md AUDIT_REPAIRS.md
-            git commit -m 'Apply audited integrity repairs to application code'
+            git add -u
+            git add AUDIT_REPAIRS.md
+            git commit -m 'Apply verified audit repair follow-ups'
             git push origin HEAD:refs/heads/fix/audit-integrity-2026-12-07
           fi
           git rev-parse HEAD > repair-source-sha.txt
@@ -42,6 +44,10 @@ jobs:
         id: browser
         if: always()
         run: node test/feature-audit-browser.js
+      - name: Additional integrity tests
+        id: extra
+        if: always()
+        run: if [ -f test/integrity.test.js ]; then node test/integrity.test.js; fi
       - name: Syntax
         if: always()
         run: node --check integrity.js && node --check app.js && node --check logic.js && node --check sw.js
@@ -52,12 +58,14 @@ jobs:
           REGRESSION: ${{ steps.regression.outcome }}
           POLICY: ${{ steps.policy.outcome }}
           BROWSER: ${{ steps.browser.outcome }}
+          EXTRA: ${{ steps.extra.outcome }}
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           sha=Path('repair-source-sha.txt').read_text().strip() if Path('repair-source-sha.txt').exists() else 'Not materialized'
-          report=['## Repair verification','Source: `'+sha+'`. No deployment.','Existing regression: '+os.environ['REGRESSION'],'Policy: '+os.environ['POLICY'],'Browser: '+os.environ['BROWSER']]
+          report=['## Repair verification','Source: `'+sha+'`. No deployment.']
+          report += [k+': '+os.environ[k] for k in ['REGRESSION','POLICY','BROWSER','EXTRA']]
           for name in ['feature-audit-results.json','feature-audit-browser-results.json']:
               if Path(name).exists():
                   rows=json.loads(Path(name).read_text());report += ['\n### '+name, str(sum(r['status']=='PASS' for r in rows))+' / '+str(len(rows))+' passed']
