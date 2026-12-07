@@ -999,7 +999,7 @@
         replanItem(i, +v); save(); closeSheet(); render(); break;
       case 'drop':
         var d = S.plan.items[i].exId; S.swapOuts[d] = (S.swapOuts[d] || 0) + 1;
-        S.plan.items.splice(i, 1); save(); render(); break;
+        S.plan.items.splice(i, 1); if (S.plan._baseItems) S.plan._baseItems = S.plan._baseItems.filter(function (x) { return x.exId !== d; }); LHIntegrity.finish(S.plan, BY); save(); render(); break;
       case 'start': startWorkout(S.plan.items); break;
       case 'empty': startWorkout([]); break;
       case 'profile': draft = null; profileSheet(); break;
@@ -1166,8 +1166,6 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.active) render(); else drawRest(); } });
 
   if (timer && timer.stage === 'run') tTick = setInterval(tDraw, 250);
-  window.addEventListener('pagehide', save);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
   render();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // A new version takes over in the background; reload once so the phone shows it right away (no second refresh needed).
