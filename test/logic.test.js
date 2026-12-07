@@ -125,6 +125,32 @@ t('session cap 5 sets per muscle on full body', () => {
   p.items.forEach(i => { const e = S.exercises.find(x => x.id === i.exId); per[e.muscle] = (per[e.muscle] || 0) + i.sets.length; });
   Object.values(per).forEach(n => assert.ok(n <= 7, JSON.stringify(per)));
 });
+// ---- 2.2.1: plain routines follow the 5-week block; fixed programs (templates) run as written ----
+t('template routine skips 5-week block', () => {
+  const by = {}; S.exercises.forEach(e => by[e.id] = e);
+  const P = require('../programs.js'), day = P.find(x => x.name.includes('5x5')).days[0];
+  const list = day.items.map(i => byName(i.ex)), tg = day.items.map(i => ({ sets: i.sets, reps: i.reps, note: i.note }));
+  assert.ok(LH.isFixedProgram(tg));
+  [1, 3, 5].forEach(w => {
+    const p = LH.routinePlan(list, [], 'STRENGTH', gym, now, man, tg, w, by);
+    assert.strictEqual(p.items[0].sets.length, day.items[0].sets);
+    assert.ok(!p.items[0].note.startsWith('Target RPE'));
+    assert.strictEqual(p.week, undefined);
+  });
+});
+t('plain routine follows 5-week block', () => {
+  const by = {}; S.exercises.forEach(e => by[e.id] = e);
+  const list = [byName('Barbell Back Squat'), byName('Leg Press')], tg = [null, { sets: 0, reps: 0, note: 'seat 4' }];
+  assert.ok(!LH.isFixedProgram(tg));
+  const plan = (w, who) => LH.routinePlan(list, [], 'STRENGTH', gym, now, who, tg, w, by);
+  const off = plan(0, man), wk1 = plan(1, man), wk3 = plan(3, man), dl = plan(5, man);
+  assert.ok(!off.items[0].note.startsWith('Target RPE'));
+  assert.ok(wk1.items[0].note.startsWith('Target RPE 6-7'));
+  assert.strictEqual(wk3.items[0].sets.length, off.items[0].sets.length + 1);
+  assert.ok(dl.items[0].sets.length < off.items[0].sets.length);
+  assert.strictEqual(dl.items[0].sets[0].w, Math.round(off.items[0].sets[0].w * 0.9 / 5) * 5);
+  plan(5, null).items.forEach(i => i.sets.forEach(x => assert.strictEqual(x.w, null)));
+});
 // ---- 2.3: Hero (Android CharacterEngine port) ----
 {
   const D = 864e5, wk0 = LH.weekStart(Date.UTC(2026, 11, 9, 12)), hn = wk0 + 3 * D + 12 * 36e5; // Thursday noon

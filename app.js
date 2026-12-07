@@ -166,8 +166,8 @@
   }
   function loadRoutine(r) {
     var items = r.items.filter(function (x) { return BY[x.exId]; });
-    S.plan = LH.fromExercises(items.map(function (x) { return BY[x.exId]; }), records(), S.settings.goal, avail(), Date.now(), lifter(),
-      items.map(function (x) { return (x.sets || x.reps || x.note) ? { sets: x.sets, reps: x.reps, note: x.note } : null; }));
+    S.plan = LH.routinePlan(items.map(function (x) { return BY[x.exId]; }), records(), S.settings.goal, avail(), Date.now(), lifter(),
+      items.map(function (x) { return (x.sets || x.reps || x.note) ? { sets: x.sets, reps: x.reps, note: x.note } : null; }), blockWeek(), BY);
     S.plan.dayName = r.name;
     save();
   }
