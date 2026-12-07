@@ -516,7 +516,7 @@
     var lifetime = workouts.reduce(function (a, w) { return a + (w.vol || 0); }, 0);
     [[100000, 'Six Figures'], [500000, 'Half a Million'], [1000000, 'Millionaire'], [5000000, 'Five Million']]
       .forEach(function (a) { add(a[1], 'Move ' + a[0].toLocaleString('en-US') + ' lb in total', lifetime >= a[0]); });
-    STAGES.slice(1).forEach(function (name, i) { add(name + ' Form', 'Reach level ' + STAGE_LEVELS[i + 1] + ': ' + STAGE_GEAR[i + 1].toLowerCase(), stage >= i + 1); });
+    STAGES.slice(1).forEach(function (name, i) { add(name + ' Form', 'Reach level ' + STAGE_LEVELS[i + 1] + ': ' + (opts.rankStyle === 'fantasy' ? STAGE_GEAR_FANTASY : STAGE_GEAR)[i + 1].toLowerCase(), stage >= i + 1); });
     add('Balanced', 'Every body part at level 5', parts.every(function (p) { return p.level >= 5; }));
     add('Complete Athlete', 'Every body part at level 10', parts.every(function (p) { return p.level >= 10; }));
     var maxVolume = Math.max.apply(null, [0].concat(workouts.map(function (w) { return w.vol || 0; })));
@@ -531,6 +531,8 @@
   }
   var STAGE_GEAR = ['PT shirt and shorts', 'Uniform, boots, hand wraps', 'Plate carrier, patrol cap',
     'Helmet with NODs, aura', 'Cape and radio', 'Gold-trimmed gear, NODs down and glowing'];
+  var STAGE_GEAR_FANTASY = ['Linen tunic and sandals', 'Tunic, leather boots, hand wraps', 'Leather armor and coif',
+    'Chainmail, steel helm, aura', 'Cape and sword', 'Gold-trimmed armor, glowing visor'];
 
   /**
    * records: working-set records (oldest first, need name/muscle/secondary/exerciseId/start/w/reps);
@@ -603,7 +605,7 @@
       heroClass: HERO_CLASS[opts.goal] || 'Operator', level: lv.level, xp: xp, into: lv.into, need: lv.need,
       rank: rankFor(lv.level, opts.rankStyle), stage: stage, stageName: STAGES[stage],
       nextStageLevel: STAGE_LEVELS[stage + 1] == null ? null : STAGE_LEVELS[stage + 1],
-      hp: hp, streak: streak, prs: prs, score: score, attributes: attributes, parts: parts, achievements: achievements, quests: quests
+      fantasy: opts.rankStyle === 'fantasy', hp: hp, streak: streak, prs: prs, score: score, attributes: attributes, parts: parts, achievements: achievements, quests: quests
     };
   }
 
