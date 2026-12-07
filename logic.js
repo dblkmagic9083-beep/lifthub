@@ -397,24 +397,148 @@
     }).filter(Boolean).sort(function (a, b) { return b.heaviest - a.heaviest; });
   }
 
-  // ---- XP / level (simplified from the Android hero): 10 XP a set + 1 per 50 lb moved, capped 600 per muscle per week ----
+  // ---- XP / level: same curve as Android (100 for level 1, +140 each level) ----
   function xpForLevel(level) { return 100 + 140 * Math.max(0, level - 1); }
-  function xpTotal(records) {
-    var buckets = {};
-    records.forEach(function (r) {
-      var wk = Math.floor(r.start / (7 * DAY)), k = wk + '|' + r.muscle;
-      buckets[k] = Math.min(600, (buckets[k] || 0) + 10 + Math.round((r.w || 0) * (r.reps || 0) / 50));
-    });
-    return Object.keys(buckets).reduce(function (s, k) { return s + buckets[k]; }, 0);
-  }
   function levelFrom(xp) {
     var lvl = 1, rem = xp;
     while (rem >= xpForLevel(lvl)) { rem -= xpForLevel(lvl); lvl++; }
     return { level: lvl, into: rem, need: xpForLevel(lvl) };
   }
-  var RANKS = [[1, 'Recruit'], [5, 'Private'], [10, 'Specialist'], [15, 'Corporal'], [20, 'Sergeant'], [25, 'Staff Sergeant'],
-    [30, 'Sergeant First Class'], [35, 'Master Sergeant'], [40, 'First Sergeant'], [45, 'Sergeant Major'], [50, 'Command Sergeant Major']];
-  function rankFor(level) { var r = RANKS[0][1]; RANKS.forEach(function (x) { if (level >= x[0]) r = x[1]; }); return r; }
+
+  // ---- Hero (port of Android CharacterEngine.kt). Everything is earned from logged work. ----
+  var EXPLOSIVE = ['olympic', 'plyo', 'slam', 'thruster', 'burpee', 'rope', 'sled'];
+  var CARDIO = ['cardio_row', 'cardio_bike', 'cardio_ski', 'cardio_rope', 'cardio_run', 'core_dyn', 'crawl'];
+  var STAGES = ['Recruit', 'Fighter', 'Warrior', 'Champion', 'Legend', 'Mythic'];
+  var STAGE_LEVELS = [1, 5, 10, 20, 35, 50];
+  var RANK_NAMES = {
+    military: ['Recruit', 'Private', 'Specialist', 'Corporal', 'Sergeant', 'Staff Sergeant', 'Sergeant First Class', 'Master Sergeant', 'Sergeant Major'],
+    fantasy: ['Squire', 'Footman', 'Knight', 'Captain', 'Champion', 'Warlord', 'Legend', 'Mythic', 'Ascended']
+  };
+  var RANK_LEVELS = [1, 3, 6, 10, 15, 22, 30, 40, 50];
+  var PARTS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'];
+  var HERO_CLASS = { STRENGTH: 'Juggernaut', HYPERTROPHY: 'Titan', CONDITIONING: 'Ranger', GENERAL: 'Operator' };
+  function partOf(m) {
+    return { Chest: 'Chest', Back: 'Back', Shoulders: 'Shoulders', Biceps: 'Arms', Triceps: 'Arms', Forearms: 'Arms',
+      Quads: 'Legs', Hamstrings: 'Legs', Glutes: 'Legs', Calves: 'Legs', Core: 'Core' }[m] || null;
+  }
+  function lastAtOrBelow(levels, level) { var i = 0; levels.forEach(function (x, k) { if (level >= x) i = k; }); return i; }
+  function rankFor(level, style) { return RANK_NAMES[style === 'fantasy' ? 'fantasy' : 'military'][lastAtOrBelow(RANK_LEVELS, level)]; }
+  /** Monday 00:00 of the week before the week starting at ws. */
+  function prevWeek(ws) { var d = new Date(ws); d.setDate(d.getDate() - 7); return d.getTime(); }
+
+  // Strength score (TrainingEngine.strengthScore): best est. 1RM in 90 days vs body weight, 0-1000.
+  var SCORE_LIFTS = [
+    ['Squat', ['Barbell Back Squat'], [0.75, 1.25, 1.5, 2.25, 2.75]],
+    ['Bench', ['Barbell Bench Press'], [0.5, 0.75, 1.25, 1.75, 2.0]],
+    ['Deadlift', ['Conventional Deadlift', 'Sumo Deadlift', 'Trap Bar Deadlift'], [1.0, 1.5, 2.0, 2.5, 3.0]],
+    ['Overhead press', ['Overhead Press'], [0.35, 0.55, 0.8, 1.05, 1.35]]
+  ];
+  var SCORE_LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite'];
+  function strengthScore(records, bw, now) {
+    if (!(bw > 0)) return null;
+    var recent = records.filter(function (r) { return now - r.start >= 0 && now - r.start <= 90 * DAY; });
+    var lifts = [];
+    SCORE_LIFTS.forEach(function (L) {
+      var best = null;
+      recent.forEach(function (r) { if (L[1].indexOf(r.name) < 0) return; var e = epley(r.w || 0, r.reps || 0); if (e != null && (best == null || e > best)) best = e; });
+      if (best == null) return;
+      var ratio = best / bw, idx = -1; L[2].forEach(function (s, k) { if (ratio >= s) idx = k; });
+      lifts.push({ lift: L[0], e1rm: best, ratio: ratio, level: idx < 0 ? 'Untrained' : SCORE_LEVELS[idx], points: Math.min(1, ratio / L[2][L[2].length - 1]) * 1000 });
+    });
+    if (!lifts.length) return null;
+    var score = Math.round(lifts.reduce(function (a, l) { return a + l.points; }, 0) / lifts.length);
+    return { score: score, level: score < 300 ? 'Beginner' : score < 450 ? 'Novice' : score < 650 ? 'Intermediate' : score < 850 ? 'Advanced' : 'Elite', lifts: lifts };
+  }
+
+  /**
+   * records: working-set records (oldest first, need name/muscle/secondary/exerciseId/start/w/reps);
+   * workouts: [{ start, vol }]; weighIns: ['YYYY-MM-DD', ...] body weight log days; patterns: { exerciseId: pattern };
+   * opts: { goal, rankStyle, bw }.
+   */
+  function hero(records, workouts, weighIns, patterns, opts, now) {
+    opts = opts || {};
+    var thisWeek = weekStart(now);
+    var xp = 0, muscleWeek = {}, best = {}, prs = 0, prsThisWeek = 0;
+    records.slice().sort(function (a, b) { return a.start - b.start; }).forEach(function (r) {
+      var vol = (r.w || 0) * (r.reps || 0), k = weekStart(r.start) + '|' + r.muscle, used = muscleWeek[k] || 0;
+      var gain = Math.min(10 + Math.floor(Math.min(40, vol / 50)), Math.max(0, 600 - used));
+      muscleWeek[k] = used + gain; xp += gain;
+      var w = r.w || 0, prev = best[r.exerciseId];
+      if (w > 0 && (prev == null || w > prev)) {
+        if (prev != null) { xp += 100; prs++; if (r.start >= thisWeek) prsThisWeek++; }
+        best[r.exerciseId] = w;
+      }
+    });
+    xp += workouts.length * 50;
+
+    // Weekly streak: consecutive weeks with 2+ workouts (this week may still be in progress).
+    var perWeek = {}; workouts.forEach(function (w) { var k = weekStart(w.start); perWeek[k] = (perWeek[k] || 0) + 1; });
+    function strong(wk) { return (perWeek[wk] || 0) >= 2; }
+    var streak = 0, wk = thisWeek;
+    if (!strong(wk)) wk = prevWeek(wk);
+    while (strong(wk)) { streak++; wk = prevWeek(wk); }
+    xp += streak * 150;
+
+    var lv = levelFrom(xp), stage = lastAtOrBelow(STAGE_LEVELS, lv.level);
+    var rec = recovery(records, now), hp = Math.round(MUSCLES.reduce(function (a, m) { return a + rec[m]; }, 0) / MUSCLES.length);
+
+    function clamp(v) { return Math.max(1, Math.min(99, Math.floor(v))); }
+    var last60 = records.filter(function (r) { return now - r.start >= 0 && now - r.start <= 60 * DAY; });
+    var score = strengthScore(records, opts.bw, now);
+    var str = clamp(score ? score.score / 10 : last60.filter(function (r) { return (r.reps == null ? 99 : r.reps) <= 6 && (r.w || 0) > 0; }).length / 2);
+    var end = clamp(last60.filter(function (r) { return (r.reps || 0) >= 12 || CARDIO.indexOf(patterns[r.exerciseId]) >= 0; }).length / 2);
+    var pwr = clamp(last60.filter(function (r) { return EXPLOSIVE.indexOf(patterns[r.exerciseId]) >= 0; }).length);
+    var cut = new Date(now); cut.setHours(0, 0, 0, 0); cut.setDate(cut.getDate() - 30);
+    var bw30 = weighIns.filter(function (d) { return new Date(d + 'T00:00:00').getTime() >= cut.getTime(); }).length;
+    var vit = clamp(Math.floor(hp / 2) + Math.min(49, bw30 * 3));
+    var workouts30 = workouts.filter(function (w) { return now - w.start >= 0 && now - w.start <= 30 * DAY; }).length;
+    var will = clamp(streak * 10 + workouts30 * 3);
+    var attributes = [
+      { key: 'STR', name: 'Strength', value: str, hint: 'Big-lift 1RMs vs body weight' },
+      { key: 'END', name: 'Endurance', value: end, hint: 'High-rep sets and conditioning' },
+      { key: 'PWR', name: 'Power', value: pwr, hint: 'Explosive work: cleans, jumps, swings, slams' },
+      { key: 'VIT', name: 'Vitality', value: vit, hint: 'Recovery and body weight check-ins' },
+      { key: 'WILL', name: 'Willpower', value: will, hint: 'Streaks and showing up' }
+    ];
+
+    var partSets = {}; records.forEach(function (r) { var p = partOf(r.muscle); if (p) partSets[p] = (partSets[p] || 0) + 1; });
+    var parts = PARTS.map(function (p) { var s = partSets[p] || 0; return { name: p, level: 1 + Math.floor(Math.sqrt(s)), sets: s }; });
+
+    var maxVolume = Math.max.apply(null, [0].concat(workouts.map(function (w) { return w.vol || 0; })));
+    function ratio(lift) { var l = score && score.lifts.filter(function (x) { return x.lift === lift; })[0]; return l ? l.ratio : 0; }
+    var n = workouts.length;
+    var achievements = [
+      ['First Blood', 'Finish your first workout', n >= 1],
+      ['Regular', 'Finish 10 workouts', n >= 10],
+      ['Veteran', 'Finish 50 workouts', n >= 50],
+      ['Centurion', 'Finish 100 workouts', n >= 100],
+      ['Record Breaker', 'Beat a previous best weight', prs >= 1],
+      ['PR Machine', 'Set 25 PRs', prs >= 25],
+      ['Ten Thousand', 'Move 10,000 lb in one workout', maxVolume >= 10000],
+      ['Iron Month', '4-week streak, 2+ workouts every week', streak >= 4],
+      ['Bodyweight Bench', 'Bench your body weight (est. 1RM)', ratio('Bench') >= 1],
+      ['Double Deadlift', 'Deadlift 2x body weight (est. 1RM)', ratio('Deadlift') >= 2],
+      ['Weigh-In Discipline', 'Log body weight 7 times', weighIns.length >= 7],
+      ['Mythic', 'Reach level 50', lv.level >= 50]
+    ].map(function (a) { return { title: a[0], detail: a[1], unlocked: a[2] }; });
+
+    var weekRecs = records.filter(function (r) { return r.start >= thisWeek; });
+    var legDays = {}; weekRecs.forEach(function (r) { if (partOf(r.muscle) === 'Legs') legDays[r.workoutId] = 1; });
+    var bwThisWeek = weighIns.filter(function (d) { return new Date(d + 'T00:00:00').getTime() >= thisWeek; }).length;
+    var quests = [
+      ['Train 3 times this week', workouts.filter(function (w) { return w.start >= thisWeek; }).length, 3],
+      ['Hit legs twice this week', Object.keys(legDays).length, 2],
+      ['Boss fight: set a new PR', prsThisWeek, 1],
+      ['Log body weight 3 times', bwThisWeek, 3]
+    ].map(function (q) { return { title: q[0], progress: q[1], target: q[2], done: q[1] >= q[2] }; });
+
+    return {
+      heroClass: HERO_CLASS[opts.goal] || 'Operator', level: lv.level, xp: xp, into: lv.into, need: lv.need,
+      rank: rankFor(lv.level, opts.rankStyle), stage: stage, stageName: STAGES[stage],
+      nextStageLevel: STAGE_LEVELS[stage + 1] == null ? null : STAGE_LEVELS[stage + 1],
+      hp: hp, streak: streak, prs: prs, score: score, attributes: attributes, parts: parts, achievements: achievements, quests: quests
+    };
+  }
 
   // ---- Set math ----
   function volume(sets) { return sets.filter(function (s) { return s.done && !s.warm; }).reduce(function (a, s) { return a + (s.w || 0) * (s.r || 0); }, 0); }
@@ -672,7 +796,8 @@
     planned: planned, isAvailable: isAvailable, capFor: capFor,
     lifterComplete: lifterComplete, oneRepMax: oneRepMax, workingWeight: workingWeight, ratio: ratio, guess: guess, perHand: perHand,
     loadedBar: loadedBar, plateLoad: plateLoad, plateLine: plateLine, warmupPlan: warmupPlan, warmupsFor: warmupsFor,
-    epley: epley, personalRecords: personalRecords, xpTotal: xpTotal, levelFrom: levelFrom, xpForLevel: xpForLevel, rankFor: rankFor,
+    epley: epley, personalRecords: personalRecords, levelFrom: levelFrom, xpForLevel: xpForLevel, rankFor: rankFor,
+    hero: hero, strengthScore: strengthScore, partOf: partOf, STAGES: STAGES, PARTS: PARTS,
     volume: volume, effortLabel: effortLabel, nextEffort: nextEffort,
     SPLITS: SPLITS, splitDay: splitDay, routineName: routineName, fromExercises: fromExercises,
     TIMER: TIMER, phases: phases, totalSeconds: totalSeconds, phaseAt: phaseAt, timerSummary: timerSummary,

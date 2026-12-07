@@ -102,3 +102,8 @@ button.big { min-height:56px; font-size:18px; margin:6px 0; }
 @keyframes setdone { 0% { transform:scale(1); } 40% { transform:scale(1.03); } 100% { transform:scale(1); } }
 #view { animation: fadein .18s ease; }
 @keyframes fadein { from { opacity:.4; } to { opacity:1; } }
+.bar.done i { background:var(--ok); }
+.card.hero { border-color:var(--acc); background:linear-gradient(160deg,#24170F,var(--card) 60%); }
+.ach { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+.ach > div { background:#101014; border-radius:10px; padding:8px; opacity:.45; }
+.ach > div.on { opacity:1; border:1px solid var(--acc); }

@@ -125,4 +125,50 @@ t('session cap 5 sets per muscle on full body', () => {
   p.items.forEach(i => { const e = S.exercises.find(x => x.id === i.exId); per[e.muscle] = (per[e.muscle] || 0) + i.sets.length; });
   Object.values(per).forEach(n => assert.ok(n <= 7, JSON.stringify(per)));
 });
+// ---- 2.3: Hero (Android CharacterEngine port) ----
+{
+  const D = 864e5, wk0 = LH.weekStart(Date.UTC(2026, 11, 9, 12)), hn = wk0 + 3 * D + 12 * 36e5; // Thursday noon
+  const rec = (t, ex, w, reps, muscle, wid) => ({ start: t, exerciseId: ex, name: 'X', muscle: muscle || 'Chest', secondary: '', w, reps, workoutId: wid || t });
+  t('hero xp: set + volume + workout + PR', () => {
+    const recs = [rec(hn - 2 * D, 1, 100, 10, 'Chest', 1), rec(hn - D, 1, 110, 10, 'Chest', 2)];
+    const h = LH.hero(recs, [{ start: hn - 2 * D, vol: 1000 }, { start: hn - D, vol: 1100 }], [], {}, {}, hn);
+    // sets: 10+20, 10+22; workouts 2x50; PR +100; streak this week (2 workouts) 1x150
+    assert.strictEqual(h.xp, 30 + 32 + 100 + 100 + 150); assert.strictEqual(h.prs, 1); assert.strictEqual(h.streak, 1);
+  });
+  t('hero xp capped 600 per muscle per week', () => {
+    const recs = Array.from({ length: 30 }, (_, i) => rec(hn - D, 1, 100, 10, 'Chest', 1));
+    assert.strictEqual(LH.hero(recs, [], [], {}, {}, hn).xp, 600);
+  });
+  t('streak counts last week when this week is still open', () => {
+    const ws = [hn - 8 * D, hn - 9 * D, hn - 15 * D, hn - 16 * D].map(s => ({ start: s, vol: 0 }));
+    assert.strictEqual(LH.hero([], ws, [], {}, {}, hn).streak, 2);
+  });
+  t('streak breaks on a 1-workout week', () => {
+    const ws = [hn - 8 * D, hn - 9 * D, hn - 15 * D, hn - 22 * D, hn - 23 * D].map(s => ({ start: s, vol: 0 }));
+    assert.strictEqual(LH.hero([], ws, [], {}, {}, hn).streak, 1);
+  });
+  t('ranks match Android', () => {
+    assert.strictEqual(LH.rankFor(1), 'Recruit'); assert.strictEqual(LH.rankFor(3), 'Private'); assert.strictEqual(LH.rankFor(50), 'Sergeant Major');
+    assert.strictEqual(LH.rankFor(10, 'fantasy'), 'Captain');
+  });
+  t('quests: legs twice, weigh-ins, train 3', () => {
+    const recs = [rec(hn - D, 2, 200, 5, 'Quads', 10), rec(hn - 2 * D, 2, 200, 5, 'Glutes', 11)];
+    const day = d => new Date(hn - d * D).toISOString().slice(0, 10);
+    const h = LH.hero(recs, [{ start: hn - D, vol: 0 }, { start: hn - 2 * D, vol: 0 }], [day(0), day(1)], {}, {}, hn);
+    const q = Object.fromEntries(h.quests.map(x => [x.title, x.progress]));
+    assert.strictEqual(q['Hit legs twice this week'], 2); assert.strictEqual(q['Train 3 times this week'], 2); assert.strictEqual(q['Log body weight 3 times'], 2);
+  });
+  t('strength score + bench achievement', () => {
+    const r = { start: hn - D, exerciseId: 9, name: 'Barbell Bench Press', muscle: 'Chest', secondary: '', w: 200, reps: 3, workoutId: 1 };
+    const h = LH.hero([r], [{ start: hn - D, vol: 600 }], [], {}, { bw: 200 }, hn);
+    assert.ok(h.score && h.score.lifts[0].ratio > 1); assert.ok(h.achievements.find(a => a.title === 'Bodyweight Bench').unlocked);
+    assert.strictEqual(LH.hero([r], [], [], {}, {}, hn).score, null);
+  });
+  t('stage and attributes in range', () => {
+    const h = LH.hero([], [], [], {}, { goal: 'STRENGTH' }, hn);
+    assert.strictEqual(h.stageName, 'Recruit'); assert.strictEqual(h.heroClass, 'Juggernaut'); assert.strictEqual(h.nextStageLevel, 5);
+    h.attributes.forEach(a => assert.ok(a.value >= 1 && a.value <= 99));
+  });
+}
+
 console.log(pass + ' passed');
