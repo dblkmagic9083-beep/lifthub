@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Feature audit</title><body>
+<pre id="result" data-status="running">Starting audit</pre><iframe id="app" title="Isolated application under test" width="390" height="844"></iframe>
+<script>
+(async function(){
+'use strict';
+var out=document.getElementById('result'),frame=document.getElementById('app'),rows=[],W,D,base,seq=0;
+var KEY='lifthub.v1',original=localStorage.getItem(KEY),DAY=86400000;
+if(!['localhost','127.0.0.1'].includes(location.hostname)){out.dataset.status='blocked';out.textContent='Localhost only. No data changed.';return;}
+function copy(x){return JSON.parse(JSON.stringify(x));}
+function assert(x,msg){if(!x)throw Error(msg);}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+async function until(f,msg){for(var i=0;i<80;i++){if(f())return;await sleep(25);}throw Error(msg);}
+function state(){return W.__LH.state();}
+function stored(){return JSON.parse(localStorage.getItem(KEY));}
+function click(sel){var el=D.querySelector(sel);assert(el,'Missing UI control: '+sel);el.click();}
+function action(a,extra){click('[data-a="'+a+'"]'+(extra||''));}
+function input(sel,value){var el=D.querySelector(sel);assert(el,'Missing input '+sel);el.value=String(value);el.dispatchEvent(new W.Event('input',{bubbles:true}));}
+function tab(t){click('#tabs [data-tab="'+t+'"]');}
+async function boot(patch){
+ var s=base?copy(base):{settings:{}};patch=patch||{};
+ Object.keys(patch).forEach(k=>{s[k]=k==='settings'?Object.assign(s.settings,patch[k]):copy(patch[k]);});
+ localStorage.setItem(KEY,JSON.stringify(s));
+ await new Promise(resolve=>{frame.onload=resolve;frame.src='../index.html?feature-audit='+ ++seq;});
+ W=frame.contentWindow;D=frame.contentDocument;
+ await until(()=>W.__LH&&D.querySelector('#top .sub'),'App did not initialize');
+ W.confirm=()=>true;W.prompt=()=>null;
+}
+function ex(name){return W.LH_SEED.exercises.find(e=>e.name===name);}
+function work(id,sets,eid,end){var t=Date.now()-2*DAY;return {id,start:t,end:end===false?null:t+3600000,items:[{exId:eid,rest:90,note:'',sets:sets}]};}
+function routine(id,name,eid){return {id,name,items:[{exId:eid,sets:5,reps:5,note:'Fixed target'}]};}
+async function test(name,f){try{var detail=await f();rows.push({name,status:'PASS',detail:detail||''});}catch(e){rows.push({name,status:'FAIL',detail:e.message});}}
+async function importData(data){tab('settings');var el=D.getElementById('importFile'),dt=new W.DataTransfer();dt.items.add(new W.File([JSON.stringify({app:'lifthub-web',version:1,data})],'fixture.json',{type:'application/json'}));el.files=dt.files;el.dispatchEvent(new W.Event('change',{bubbles:true}));await sleep(250);}
+try{
+ await boot();base=copy(state());
+ await test('Navigation, Hero avatar and narrow-screen layout',async()=>{
+  await boot();for(var t of ['today','history','records','settings']){tab(t);assert(D.getElementById('view').textContent.trim(),'Empty '+t+' screen');assert(D.documentElement.scrollWidth<=D.documentElement.clientWidth+1,'Horizontal overflow on '+t);}
+  tab('records');assert(D.querySelector('#view svg'),'Hero avatar missing');
+ });
+ await test('Eight programs install routines without changing history',async()=>{
+  await boot();action('programs');assert(D.querySelectorAll('[data-a="progOpen"]').length===8,'Expected 8 program cards');action('progOpen','[data-v="0"]');action('progUse','[data-v="0"]');assert(state().routines.length===2,'5x5 should install two routines');assert(state().workouts.length===0,'Program installation changed history');action('rLoad');assert(state().plan.items[0].sets.length===5&&state().plan.items[0].sets[0].r===5,'5x5 first lift lost its targets');
+ });
+ await test('Routine editing and Save as new preserve original',async()=>{
+  await boot();var b=ex('Barbell Bench Press');await boot({routines:[routine(11,'Audit A',b.id)]});action('rEdit');action('rStep','[data-v="sets"][data-j="1"]');action('rSave');assert(state().routines[0].items[0].sets===6,'Set edit did not persist');action('rEdit');W.prompt=()=> 'Audit B';action('rSaveNew');assert(state().routines.length===2,'Save as new did not preserve both routines');assert(state().routines.find(r=>r.name==='Audit A').items[0].sets===6,'Original changed');
+ });
+ await test('Save as new cannot silently replace a same-name routine',async()=>{
+  await boot();var b=ex('Barbell Bench Press');await boot({routines:[routine(11,'Keep original',b.id)]});action('rEdit');action('rStep','[data-v="sets"][data-j="1"]');W.prompt=()=> 'Keep original';action('rSaveNew');assert(state().routines.some(r=>r.id===11&&r.items[0].sets===5),'Same-name Save as new deleted/replaced the original routine without a collision confirmation');
+ });
+ await test('Plan-level exercise swap preserves fixed routine sets and reps',async()=>{
+  await boot();var b=ex('Barbell Bench Press');await boot({routines:[routine(11,'Five by five',b.id)]});action('rLoad');action('swap','[data-i="0"]');action('doSwap');var x=state().plan.items[0];assert(x.sets.length===5&&x.sets.every(s=>s.r===5),'Swap changed 5 x 5 into '+x.sets.length+' x '+x.sets[0].r);
+ });
+ await test('Working-set finish, warm-up exclusion, history and XP report',async()=>{
+  await boot();var b=ex('Barbell Bench Press'),sets=[{w:45,r:10,done:true,warm:true},{w:100,r:5,done:true,rpe:8},{w:100,r:5,done:false}];
+  await boot({active:work(11,sets,b.id,false)});action('finish');assert(stored().active===null&&stored().workouts.length===1,'Finish did not save');assert(stored().workouts[0].items[0].sets.length===2,'Unchecked set was saved');assert(W.LH.volume(stored().workouts[0].items[0].sets)===500,'Warm-up counted as working volume');assert(!D.getElementById('sheet').hidden,'XP report did not open');
+ });
+ await test('Warm-up-only workout cannot earn working-session rewards',async()=>{
+  await boot();var b=ex('Barbell Bench Press');await boot({active:work(11,[{w:45,r:10,done:true,warm:true}],b.id,false)});action('finish');if(!D.getElementById('sheet').hidden)action('closeSheet');tab('records');var w=stored().workouts;assert(!w.length,'Warm-up-only session saved; Hero receives a completed-session bonus despite zero working sets');
+ });
+ await test('Superset rest order and setup notes persist',async()=>{
+  await boot();var b=ex('Barbell Bench Press'),s=ex('Barbell Back Squat');var a=work(11,[{w:100,r:5,done:false}],b.id,false);a.items.push({exId:s.id,rest:90,sets:[{w:135,r:5,done:false}]});await boot({active:a});action('ssToggle','[data-i="0"]');assert(state().active.items[0].ss===state().active.items[1].ss,'Superset not paired');action('check','[data-i="0"][data-j="0"]');assert(!stored().restEnd,'Rest started before final superset exercise');action('check','[data-i="1"][data-j="0"]');assert(stored().restEnd>Date.now(),'No rest after final superset exercise');action('restStop');action('noteEdit');input('#noteIn','Seat 4');action('noteSave');assert(stored().notes[b.id]==='Seat 4','Setup note not saved');
+ });
+ await test('Rest countdown and active workout survive page reload',async()=>{
+  await boot();var b=ex('Barbell Bench Press');await boot({active:work(11,[{w:100,r:5,done:false}],b.id,false)});action('check');var saved=copy(stored()),end=saved.restEnd;await boot(saved);assert(!D.getElementById('rest').hidden,'Rest countdown disappeared');assert(state().active.items[0].sets[0].done,'Checked set lost after reload');assert(state().restEnd===end,'Rest end changed during reload');
+ });
+ await test('Exercise form guide, body-weight log and measurements',async()=>{
+  await boot();action('gen');action('info');assert(D.getElementById('sheet').textContent.includes('Setup'),'Form guidance missing');action('close');tab('records');input('#bwIn','200');action('bwSave');assert(stored().weighIns.length===1,'Weigh-in not stored');input('#mIn','34');action('mSave');assert(stored().measures.length===1,'Measurement not stored');
+ });
+ await test('Fantasy ranks persist and change avatar artwork',async()=>{
+  await boot();tab('records');var before=D.querySelector('#view svg').outerHTML;tab('settings');action('rankStyle','[data-v="fantasy"]');assert(stored().settings.rankStyle==='fantasy','Rank theme did not persist');tab('records');assert(D.querySelector('#view svg').outerHTML!==before,'Fantasy selection did not change avatar');
+ });
+ await test('Timed workout can start, pause, finish and save results',async()=>{
+  await boot();action('timer');action('tFmt','[data-v="AMRAP"]');action('tGo');action('tPause');assert(D.querySelector('[data-a="tPause"]').textContent.includes('Resume'),'Pause not reflected');action('tPause');action('tRound');action('tEnd');var inp=D.querySelector('[data-tr="r"]');assert(inp,'Timed results not shown');input('[data-tr="r"]','20');action('tSave');assert(stored().workouts.length===1&&stored().workouts[0].note.includes('AMRAP'),'Timed result not saved');
+ });
+ await test('In-progress timed workout survives page reload',async()=>{
+  await boot();action('timer');action('tFmt','[data-v="AMRAP"]');action('tGo');action('tRound');var saved=copy(stored());await boot(saved);assert(D.querySelector('[data-a="tPause"]'),'Running timer and round count disappear on reload; timer state is not persisted');
+ });
+ await test('Backup export and valid restore preserve routines and history',async()=>{
+  await boot();var b=ex('Barbell Bench Press'),patch={routines:[routine(11,'Saved routine',b.id)],workouts:[work(12,[{w:100,r:5,done:true}],b.id)]};await boot(patch);tab('settings');var file;
+  Object.defineProperty(W.navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(W.navigator,'share',{configurable:true,value:o=>{file=o.files[0];return Promise.resolve();}});action('export');await until(()=>file,'No export file generated');var payload=JSON.parse(await file.text());assert(payload.app==='lifthub-web'&&payload.data.routines.length===1,'Backup missing routines');await boot();await importData(payload.data);assert(stored().routines.length===1&&stored().workouts.length===1,'Valid backup restore lost data');
+ });
+ await test('Malformed backup is rejected before overwriting existing data',async()=>{
+  await boot();var b=ex('Barbell Bench Press');await boot({workouts:[work(77,[{w:100,r:5,done:true}],b.id)]});var keep=copy(stored());await importData({settings:{},workouts:[{id:999,start:1,end:2,items:null}]});assert(stored().workouts.some(w=>w.id===77),'Malformed nested workout overwrote valid history before rendering failed');assert(stored().workouts.length===keep.workouts.length,'History changed');
+ });
+ await test('Unrecognized backup schema version is rejected',async()=>{
+  await boot();tab('settings');var before=localStorage.getItem(KEY),el=D.getElementById('importFile'),dt=new W.DataTransfer();var d=copy(state());d.settings.name='Unsupported version';dt.items.add(new W.File([JSON.stringify({app:'lifthub-web',version:999,data:d})],'future.json',{type:'application/json'}));el.files=dt.files;el.dispatchEvent(new W.Event('change',{bubbles:true}));await sleep(200);assert(localStorage.getItem(KEY)===before,'Restore accepted unsupported version 999');
+ });
+ await test('Profile text is escaped, not rendered as markup',async()=>{
+  await boot({settings:{name:'<b>AUDIT</b>'}});assert(!D.querySelector('#top .sub b'),'Profile name became HTML');assert(D.querySelector('#top .sub').textContent.includes('<b>AUDIT</b>'),'Name not displayed literally');
+ });
+ await test('Award ledger survives weight changes, reload and backup restore',async()=>{
+  await boot();var b=ex('Barbell Bench Press');
+  await boot({settings:{lifter:{sex:'MALE',exp:'NOVICE',bw:200,heightIn:72}},workouts:[work(101,[{w:180,r:5,done:true}],b.id)]});
+  tab('records');assert(stored().earnedAchievements.includes('Bodyweight Bench'),'Initial qualifying badge not banked');
+  input('#bwIn','220');action('bwSave');assert(stored().earnedAchievements.includes('Bodyweight Bench'),'Weight change revoked award');
+  var backed=copy(stored());await boot(backed);tab('records');
+  assert(D.querySelector('#view .ach').textContent.includes('Bodyweight Bench'),'Earned badge not shown after reload');
+  await boot();await importData(backed);assert(stored().earnedAchievements.includes('Bodyweight Bench'),'Restore dropped award ledger');
+ });
+ await test('Paused AMRAP retains rounds and pause state on reload',async()=>{
+  await boot();action('timer');action('tFmt','[data-v="AMRAP"]');action('tGo');action('tRound');action('tRound');action('tPause');
+  var saved=copy(stored());assert(saved.timerState.amrap===2&&saved.timerState.paused>0,'Timer state not saved');
+  await boot(saved);assert(D.querySelector('[data-a="tPause"]').textContent.includes('Resume'),'Pause lost on reload');
+  assert(D.querySelector('[data-a="tRound"]').textContent.includes('(2)'),'Round count lost on reload');
+ });
+ await test('Restore storage failure preserves previous history',async()=>{
+  await boot();var b=ex('Barbell Bench Press');await boot({workouts:[work(103,[{w:100,r:5,done:true}],b.id)]});
+  var before=copy(stored()),candidate=copy(before);candidate.settings.name='Incoming backup';
+  var method=W.Storage.prototype.setItem;
+  W.Storage.prototype.setItem=function(k,v){if(k===KEY&&String(v).includes('Incoming backup'))throw new W.DOMException('Injected quota failure','QuotaExceededError');return method.call(this,k,v);};
+  await importData(candidate);W.Storage.prototype.setItem=method;
+  assert(stored().workouts[0].id===103&&stored().settings.name===before.settings.name,'Storage failure replaced original state');
+ });
+ await test('Profile editing preserves a loaded fixed routine',async()=>{
+  await boot();var b=ex('Barbell Bench Press');
+  await boot({settings:{lifter:{sex:'MALE',exp:'NOVICE',bw:200,heightIn:72}},routines:[routine(201,'Keep 5x5',b.id)]});
+  action('rLoad');var previous=copy(state().plan);
+  tab('settings');action('profile');input('#pBw','210');action('pSave');
+  var next=state().plan;assert(next&&next.dayName===previous.dayName,'Profile edit replaced selected routine');
+  assert(next.items.length===previous.items.length&&next.items[0].exId===b.id,'Profile edit changed exercise selection');
+  assert(next.items[0].sets.length===5&&next.items[0].sets.every(x=>x.r===5),'Profile edit changed fixed targets');
+ });
+ out.dataset.status='complete';out.textContent=JSON.stringify(rows);
+}catch(e){out.dataset.status='failed';out.textContent=JSON.stringify([{name:'Audit harness',status:'ERROR',detail:e.message}]);}
+finally{frame.remove();if(original===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,original);}
+})();
+</script></body></html>

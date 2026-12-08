@@ -1,0 +1,45 @@
+name: Audit detail report
+on:
+  push:
+    branches: [audit/features-2026-12-07]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reproduce behavior audit
+        continue-on-error: true
+        run: TZ=America/New_York node test/feature-audit.js
+      - name: Reproduce browser audit
+        continue-on-error: true
+        run: node test/feature-audit-browser.js
+      - name: Publish results to audit PR only
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          text = '# Executed feature-audit results\n\nApplication source: `2c797a4c1b9eb09dd0e485170f7acbdfd905e33c` (web 2.8). Audit commit: `' + os.environ['GITHUB_SHA'] + '`.\n\nThis is an evidence report, not a fix or deployment. Contract assertions need review; design disagreements are not automatically defects.\n'
+          for filename in ['feature-audit-results.json','feature-audit-browser-results.json']:
+              if not os.path.exists(filename):
+                  text += '\n**No result file:** ' + filename + '\n'
+                  continue
+              rows = json.load(open(filename))
+              n = sum(r['status'] == 'PASS' for r in rows)
+              text += '\n## ' + filename + '\n\n' + str(n) + ' passed, ' + str(len(rows)-n) + ' failed.\n\n| Check | Status | Detail |\n|---|---|---|\n'
+              for row in rows:
+                  text += '| ' + ' | '.join(str(row.get(k, '')).replace('|','/').replace('\n',' ') for k in ['name','status','detail']) + ' |\n'
+          text += '\nRun: https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID']
+          json.dump({'body':text},open('/tmp/audit-comment.json','w'))
+          PY
+          gh api --method POST repos/dblkmagic9083-beep/lifthub/issues/9/comments --input /tmp/audit-comment.json --jq '.html_url'

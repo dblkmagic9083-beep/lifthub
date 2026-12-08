@@ -1,22 +1,35 @@
 name: Web checks
-on:
+'on':
   pull_request:
   push:
-    branches: [feat/smart-progression]
+    branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: web-checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Existing logic regression tests
-        run: node test/logic.test.js
-      - name: Smart progression and planner integration
-        run: node test/progression.test.js
-      - name: JavaScript syntax
-        run: node --check progression.js && node --check app.js && node --check logic.js && node --check sw.js
+      - name: Full regression, integrity, timezone and browser checks
+        run: node test/run-web-checks.js
+      - name: Show checked revision and results
+        if: always()
+        run: |
+          printf 'Checked revision: `%s`\n\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f .web-checks/summary.json ]; then cat .web-checks/summary.json >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-check-results
+          include-hidden-files: true
+          path: .web-checks/
+          retention-days: 14

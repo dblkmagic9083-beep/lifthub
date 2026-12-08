@@ -1,37 +1,35 @@
-# Lift Hub web: development notes
+# Lift Hub web development notes
 
-## Status (2026-12-07)
+Read HANDOFF.md and AUDIT_REPAIRS.md first. GitHub is the source of truth.
 
-Main: **web 2.8** (Settings shows "Lift Hub web 2.8", service-worker cache `lifthub-2.8.0`).
-- 2.2.1: plain routines follow the 5-week block; fixed programs (templates) run as written.
-- 2.3: Hero tab (port of Android CharacterEngine: XP with PR/workout/streak bonuses, weekly streak, quests, achievements,
-  attributes, body parts, Military/Fantasy ranks, body weight log). 2.4: XP report sheet after saving a workout, weekly
-  "6 muscles to 10+ hard sets" quest (matches Android v0.17.0).
-- 2.5: smart progression (`progression.js`, see SMART_PROGRESSION.md); Android companion is in WorkoutLog v0.17.0.
-- 2.6: evolving hero avatar (`avatar.js`, SVG port of Android `HeroAvatar` in HeroScreen.kt): 6 stages of gear, body grows per body-part level, shirt = class color. Shown on the Hero card, in the header, and in the XP report on a new stage.
-- 2.7: 46 tiered achievements (`achievementsFor` in logic.js), same list and rules as Android v0.18.0; "IT'S OVER 9,000!!!" unlocks above 9,000 lb in one workout. Hero card shows unlocked + next 6, "Show all".
-- 2.8: fantasy outfit set when rank names = Fantasy (`hero.fantasy`; avatar.js: linen tunic, leather + coif, chainmail + steel helm, cape + sword, gold), same as Android v0.19.0. App reloads once when a new service worker takes over, so updates show without a second refresh.
-The main project handoff is HANDOFF.md in the WorkoutLog repo. New features go to Android first, then here.
-Browser/device verification on an iPhone is still pending.
+## Status (2026-12-08)
+Current owner priority: web-only stabilization and release-candidate review. Last confirmed main/live baseline is web 2.8. PR #10 on fix/audit-integrity-2026-12-07 holds 2.8.1-rc1, not merged or deployed at the latest inspection. Application checkpoint 03c3175a711544263465f6dba4f4925c3725bd78 passed the complete web gate in Actions run 48078123333: existing regressions, 17 audit and 15 integrity cases in each of two timezones, 21 browser cases, and syntax checks. Pending repair follow-ups were applied into that actual application commit. See HANDOFF.md for evidence and next actions; recheck the remote before making current claims.
+Android is paused for this milestone. Its signing and emulator issues are not web release dependencies. Long-term companion feature parity remains a goal. Physical iPhone/Safari verification is still separate.
+
+## GitHub-first continuity
+Owner requires all development updates and handoffs to be pushed to GitHub, not left only on a PC or in a chat. Follow the session-start and session-close workflow in HANDOFF.md.
+- Start from the current remote branch and read both handoff files. Never overwrite another session's changes or uncommitted local work.
+- Commit and push actual code, relevant tests, and updated documentation to the working branch. Label incomplete work as draft. Unapplied patch scripts are not completed features.
+- HANDOFF.md holds current phase, decisions, branch/PR, live versus candidate state, exact test evidence, blockers and next actions. This file holds durable rules, architecture and setup/test commands.
+- Report the pushed commit and distinguish tested, merged and deployed. If pushing fails or access is unavailable, state that the work is not synced. Chat conversations are not automatically uploaded.
+- Public source repository: no credentials, signing keys, real workout/health data, photos, personal backups or unsanitized private logs. User workout backups stay in private storage outside GitHub. GitHub does not synchronize browser workout data between devices.
+
+## Built features
+161 exercises and form guidance; eight editable program templates; generated plans and routines; smart progression; five-week blocks with fixed-program overrides; weekly muscle-set accounting; history, charts, body-weight and measurement logs; supersets and timers; Hero XP/ranks, six military/fantasy avatar stages, 46 achievements and workout reports.
 
 ## Structure
+Plain HTML/JavaScript, localStorage, service worker. No new runtime packages, services or accounts.
+- logic.js: training and Hero calculations.
+- progression.js: guarded load-increase adapter.
+- integrity.js: backup validation and final-plan/target policies. Load after progression.js and before app.js.
+- app.js: UI, logger, storage, routine editing, rewards and timer state.
+- avatar.js: military/fantasy SVG character.
+- index.html and sw.js: runtime wiring and offline cache.
 
-Plain HTML/JavaScript with local browser storage and a service worker. No new packages, services or accounts.
-index.html loads logic.js, then progression.js, then app.js. progression.js explicitly adapts all public planner entry points.
-Keep the corresponding Android policy and the web policy in agreement.
-
-## Commands
-
-- node test/logic.test.js
-- node test/progression.test.js
-- node --check progression.js
-
-The --pure flag on progression.test.js runs policy tests only; it is not a substitute for the full command.
+## Checks
+`node test/run-web-checks.js` runs the complete web gate with Node 22, Python 3 and Chrome/Chromium. It includes syntax, existing regressions, audit/integrity tests in two timezones and actual-browser flows. No browser or no evidence means verification did not pass. Physical Safari/iPhone checks remain separate.
+The normal test workflow must stay read-only. The temporary repair-completion workflow may only commit verified changes to its explicitly named repair branch, never main or another repository. Documentation-only commits do not imply that tests were rerun. Do not call a candidate deployed until it is merged and GitHub Pages succeeds.
 
 ## Rules
-
-Weights in pounds. No first-weight guessing without a lifter profile. Only checked working sets count; warm-ups stay excluded.
-Preserve stored history, routine targets and backup compatibility. Never clear browser storage to fix an update.
-Bump service-worker cache when changing shipped scripts and include every new runtime file.
-Default 5/10 lb steps are not a verified gym inventory. The 10% automatic-increase cap is a software policy, not a medical guarantee.
-User-configurable inventory/steps, readiness, plateaus and adaptive deloads are not implemented by this change.
+Weights in lb. No first-weight guessing without a complete profile. Completed working sets only for progression and rewards; warm-ups do not count. Preserve routine targets, history and existing backup compatibility. Never clear browser storage to fix an update. Bump the cache for shipped script changes. Fixed programs explicitly override automatic set limits. Game scores are not health measurements; the 10% increase ceiling is a software policy, not a medical guarantee.
+Keep HANDOFF.md and this status current. Do not add dependencies or unrelated features during stabilization. Readiness, plateau detection, adaptive deloads and exact equipment inventory are not implemented by these repairs.
