@@ -1,85 +1,106 @@
-name: Repair verification (no deployment)
-on:
+name: Web repair completion (no deployment)
+'on':
   push:
     branches: [fix/audit-integrity-2026-12-07]
 permissions:
   contents: write
   pull-requests: write
 concurrency:
-  group: web-audit-repair
+  group: web-repair-completion
   cancel-in-progress: false
 jobs:
-  repair:
+  complete:
+    if: github.repository == 'dblkmagic9083-beep/lifthub'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fix/audit-integrity-2026-12-07
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Materialize reviewed repairs on fix branch only
+      - name: Apply pending web follow-ups to this exact revision
+        id: apply
         run: |
-          test "${GITHUB_REF}" = 'refs/heads/fix/audit-integrity-2026-12-07'
-          if [ ! -f AUDIT_REPAIRS.md ]; then python3 .github/scripts/apply_integrity.py; fi
-          for f in .github/scripts/repair_followups*.py; do [ ! -f "$f" ] || python3 "$f"; done
+          set -eu
+          test "$GITHUB_REF" = 'refs/heads/fix/audit-integrity-2026-12-07'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -f AUDIT_REPAIRS.md
+          git rev-parse HEAD > web-source-before.txt
+          python3 .github/scripts/repair_followups.py
+          python3 .github/scripts/repair_followups2.py
+          python3 .github/scripts/finalize_web.py
+          git diff --check
+      - name: Full web-only verification
+        id: checks
+        if: steps.apply.outcome == 'success'
+        run: node test/run-web-checks.js
+      - name: Commit only passing application and regression changes
+        id: publish
+        if: steps.checks.outcome == 'success'
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import subprocess
+          allowed = {'app.js', 'logic.js', 'sw.js', 'test/feature-audit-browser.html', 'test/integrity.test.js'}
+          changed = set(subprocess.check_output(['git', 'diff', '--name-only'], text=True).splitlines())
+          if changed - allowed:
+              raise SystemExit('Unexpected modified paths: ' + ', '.join(sorted(changed - allowed)))
+          PY
           if ! git diff --quiet; then
+            remote=$(git ls-remote origin refs/heads/fix/audit-integrity-2026-12-07 | cut -f1)
+            test "$remote" = "$GITHUB_SHA" || { echo 'Branch changed during verification; refusing to overwrite it.'; exit 1; }
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add -u
-            git add AUDIT_REPAIRS.md
-            git commit -m 'Apply verified audit repair follow-ups'
+            git add app.js logic.js sw.js test/feature-audit-browser.html test/integrity.test.js
+            git commit -m 'Complete web-only repair candidate after full verification'
             git push origin HEAD:refs/heads/fix/audit-integrity-2026-12-07
           fi
-          git rev-parse HEAD > repair-source-sha.txt
-      - name: Existing regression tests
-        id: regression
-        run: node test/logic.test.js && node test/progression.test.js
-      - name: Audit regression cases
-        id: policy
-        if: always()
-        run: TZ=America/New_York node test/feature-audit.js
-      - name: Real browser flows
-        id: browser
-        if: always()
-        run: node test/feature-audit-browser.js
-      - name: Additional integrity tests
-        id: extra
-        if: always()
-        run: if [ -f test/integrity.test.js ]; then node test/integrity.test.js; fi
-      - name: Syntax
-        if: always()
-        run: node --check integrity.js && node --check app.js && node --check logic.js && node --check sw.js
-      - name: Report exact results
+          git rev-parse HEAD > web-source-tested.txt
+      - name: Record exact result without deploying
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          REGRESSION: ${{ steps.regression.outcome }}
-          POLICY: ${{ steps.policy.outcome }}
-          BROWSER: ${{ steps.browser.outcome }}
-          EXTRA: ${{ steps.extra.outcome }}
+          APPLY: ${{ steps.apply.outcome }}
+          CHECKS: ${{ steps.checks.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          sha=Path('repair-source-sha.txt').read_text().strip() if Path('repair-source-sha.txt').exists() else 'Not materialized'
-          report=['## Repair verification','Source: `'+sha+'`. No deployment.']
-          report += [k+': '+os.environ[k] for k in ['REGRESSION','POLICY','BROWSER','EXTRA']]
-          for name in ['feature-audit-results.json','feature-audit-browser-results.json']:
-              if Path(name).exists():
-                  rows=json.loads(Path(name).read_text());report += ['\n### '+name, str(sum(r['status']=='PASS' for r in rows))+' / '+str(len(rows))+' passed']
-                  report += ['- '+r['status']+': '+r['name']+(' | '+r.get('detail','') if r.get('detail') else '') for r in rows]
-          Path('repair-report.md').write_text('\n\n'.join(report))
+          tested = Path('web-source-tested.txt')
+          report = ['## Web-only verification', 'No main merge or deployment. Android was not changed.', 'Starting revision: `' + os.environ['GITHUB_SHA'] + '`.']
+          report += [k + ': ' + os.environ.get(k, 'unknown') for k in ('APPLY', 'CHECKS', 'PUBLISH')]
+          report += ['Verified committed source: `' + tested.read_text().strip() + '`.' if tested.exists() else 'No newly verified application commit is claimed.']
+          summary = Path('.web-checks/summary.json')
+          if summary.exists():
+              data = json.loads(summary.read_text())
+              for row in data['results']:
+                  report += ['- ' + row['name'] + ': ' + row['status'] + (' (' + str(row['tests']) + ' cases)' if 'tests' in row else '') + ('; ' + row['error'] if row.get('error') else '')]
+          for name in ('feature-audit-browser-results.json', 'feature-audit-results.json'):
+              p = Path(name)
+              if p.exists():
+                  for row in json.loads(p.read_text()):
+                      if row.get('status') != 'PASS':
+                          report += ['Finding: ' + row['name'] + ': ' + row.get('detail', '')]
+          report += ['Physical iPhone/Safari and PWA installation checks remain separate.']
+          text = '\n\n'.join(report)
+          Path('web-verification.md').write_text(text)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              out.write(text)
           PY
-          gh pr comment 10 --body-file repair-report.md
+          gh pr comment 10 --body-file web-verification.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: web-repair-evidence
+          name: web-only-verification
+          include-hidden-files: true
           path: |
-            feature-audit-results.json
+            .web-checks/
+            web-verification.md
+            web-source-before.txt
+            web-source-tested.txt
             feature-audit-browser-results.json
             feature-audit-browser-dom.html
-            repair-report.md
-          retention-days: 7
+          retention-days: 14
