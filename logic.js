@@ -242,6 +242,7 @@
     var days = (now - newest[0].start) / DAY;
     var allEasy = working.every(function (r) { return (r.rpe == null ? 10 : r.rpe) <= 7; });
     if (!loaded || lastW <= 0) {
+      if (target && target.reps > 0) return { sets: rep(null, target.reps), note: 'Keep the fixed routine rep target.' };
       return { sets: rep(null, days >= 21 ? range[0] : Math.max(range[0], maxR + 1)), note: 'Beat last time: ' + maxR + ' reps' };
     }
     var prevMissed = false;

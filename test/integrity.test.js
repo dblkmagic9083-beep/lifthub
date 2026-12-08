@@ -58,3 +58,8 @@ test('timer backup retains paused clock and counted rounds',()=>{
 test('timer invalid clocks and exercise IDs reject',()=>{
  assert.throws(()=>I.validateTimer({stage:'run',format:'AMRAP',ex:[-1]},seed.exercises));
 });
+
+test('fixed bodyweight routine does not add unrequested reps',()=>{
+ const e=seed.exercises.find(e=>e.gear.length===0);const h=Array.from({length:3},()=>({exerciseId:e.id,workoutId:1,start:now-DAY,w:null,reps:10,rpe:8}));
+ const p=LH.prescribe(e,h,'HYPERTROPHY',gym,now,null,{sets:3,reps:10});assert(p.sets.every(s=>s.r===10));
+});

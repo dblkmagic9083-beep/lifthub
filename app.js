@@ -29,7 +29,7 @@
     Object.keys(d.settings).forEach(function (k) { if (S.settings[k] === undefined) S.settings[k] = d.settings[k]; });
   }
   function save() {
-    if (typeof timer !== 'undefined') S.timerState = timer;
+    if (typeof timer !== 'undefined') { S.timerState = timer; timerFingerprint = JSON.stringify(timer); }
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch (e) { toast('Could not save: storage full or blocked'); }
   }
@@ -291,8 +291,9 @@
   }
 
   // ---------- timed workouts (Tabata, EMOM, AMRAP, intervals) ----------
-  var timer = null, tTick = null, wakeLock = null;
+  var timer = null, tTick = null, wakeLock = null, timerFingerprint = null;
   try { timer = LHIntegrity.validateTimer(S.timerState, EX); } catch (e) { toast("Saved timer is invalid; workout history is unchanged."); }
+  timerFingerprint = JSON.stringify(timer);
   function newTimer(format, seed) {
     seed = seed || Date.now();
     return { stage: 'setup', format: format, work: 40, rest: 20, rounds: 10, minutes: 12, seed: seed,
@@ -831,12 +832,12 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.8.1 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.8.1-rc1 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
   function render() {
-    save();
+    if (JSON.stringify(timer) !== timerFingerprint) save();
     header();
     var v = tab === 'today' ? viewToday() : tab === 'history' ? viewHistory() : tab === 'records' ? viewRecords() : viewSettings();
     $('#view').innerHTML = v;
@@ -1010,7 +1011,12 @@
         if (!draft.sex || !draft.exp) { toast('Pick sex and experience'); break; }
         if (!(draft.bw >= 70 && draft.bw <= 500)) { toast('Body weight must be 70-500 lb'); break; }
         S.settings.lifter = draft; draft = null;
-        if (S.plan) makePlan(1);
+        if (S.plan) {
+          var current = S.plan, selected = current.items.map(function (x) { return BY[x.exId]; });
+          var targets = current.items.map(function (x) { return x.target || null; });
+          S.plan = LH.routinePlan(selected, records(), current.goal, avail(), Date.now(), lifter(), targets, blockWeek(), BY);
+          S.plan.dayName = current.dayName; S.plan.splitDay = current.splitDay; S.plan.locked = current.locked;
+        }
         save(); closeSheet(); toast('Profile saved'); render(); break;
       case 'close': closeSheet(); break;
       case 'info': infoSheet(+v); break;
