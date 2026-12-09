@@ -1,0 +1,22 @@
+name: Hybrid activity checks
+on:
+  pull_request:
+  push:
+    branches: [feat/hybrid-activity-foundation]
+permissions:
+  contents: read
+concurrency:
+  group: activities-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check activities.js && node --check activity-storage.js
+      - run: node --test test/activities.test.js
+      - run: node test/logic.test.js
+      - run: node test/progression.test.js
