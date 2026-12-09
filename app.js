@@ -1,5 +1,5 @@
 // Lift Hub web app: UI + storage. All data lives in this browser (localStorage). No server, no accounts.
-(function () {
+(async function () {
   'use strict';
   var KEY = 'lifthub.v1';
   var EX = LH_SEED.exercises, GEAR = LH_SEED.gear, BY = {};
@@ -21,18 +21,52 @@
       notes: {}, locks: {}, measures: [], routines: [], weighIns: []
     };
   }
-  var S;
+  var S, expectedRaw = null, writesBlocked = false;
+  function bootError(message) {
+    var view = document.getElementById('view');
+    view.innerHTML = '<div class="card"><h2>Data protected</h2><p id="bootReason"></p><button id="rawBackup">Export stored data</button><button id="bootRetry">Reload</button></div>';
+    document.getElementById('bootReason').textContent = message;
+    document.getElementById('bootRetry').onclick = function () { location.reload(); };
+    document.getElementById('rawBackup').onclick = function () {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw === null) { alert('No stored data was found.'); return; }
+        var url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+        var link = document.createElement('a'); link.href = url; link.download = 'LiftHub-raw-recovery.json';
+        document.body.appendChild(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      } catch (e) { alert('Storage is unavailable: ' + e.message); }
+    };
+  }
   function load() {
-    try { S = JSON.parse(localStorage.getItem(KEY)) || defaults(); } catch (e) { S = defaults(); }
+    expectedRaw = localStorage.getItem(KEY);
+    S = window.LH_ACTIVITY_SESSION.normalize(expectedRaw === null ? defaults() : JSON.parse(expectedRaw));
     var d = defaults();
     Object.keys(d).forEach(function (k) { if (S[k] === undefined) S[k] = d[k]; });
     Object.keys(d.settings).forEach(function (k) { if (S.settings[k] === undefined) S.settings[k] = d.settings[k]; });
   }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); }
-    catch (e) { toast('Could not save: storage full or blocked'); }
+  function persistState(next) {
+    if (writesBlocked) throw new Error('Another tab changed the stored data. Close other tabs and reload before saving.');
+    var normalized = window.LH_ACTIVITY_SESSION.normalize(next);
+    expectedRaw = window.LH_ACTIVITY_SESSION.persist(localStorage, KEY, expectedRaw, normalized);
+    S = normalized;
   }
-  load();
+  function save() {
+    try { persistState(S); return true; }
+    catch (e) { toast('Not saved: ' + e.message); return false; }
+  }
+  try {
+    if (!await window.LH_ACTIVITY_SESSION.acquireWriter(navigator, window)) {
+      bootError('Close another Lift Hub tab or installed window, then reload. This browser must support Web Locks over HTTPS to safely edit data.');
+      return;
+    }
+    load();
+  } catch (e) { bootError('Could not open saved data. Nothing was reset. ' + e.message); return; }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY && e.newValue !== expectedRaw) { writesBlocked = true; toast('Another tab changed your data. Export a recovery backup, close other tabs and reload.'); }
+  });
+  window.LH_ACTIVITY_UI.connect({ read: function () { return S; }, commit: persistState, render: function () { render(); },
+    back: function () { screen = null; tab = 'today'; render(); } });
   if (!S.settings.cycleStart) { S.settings.cycleStart = Date.now(); save(); }
   function blockWeek() { return S.settings.autoDeload ? LH.cycleWeek(S.settings.cycleStart, Date.now()) : 0; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
@@ -521,7 +555,7 @@
     if (screen === 'programs') return viewPrograms();
     if (screen === 'routine' && rd) return viewRoutineEdit();
     var st = S.settings, sp = LH.SPLITS[st.split] || LH.SPLITS.AUTO;
-    var h = weeklyCard() + blockCard() + profileCard();
+    var h = '<div class="card"><button class="wide" data-a="activities">' + (S.activityDraft ? 'Resume activity / DEKA / Ruck' : 'Activities / DEKA / Ruck') + '</button></div>' + weeklyCard() + blockCard() + profileCard();
     var rec = LH.recovery(records(), Date.now());
     h += '<div class="card"><h2>Today\'s plan</h2>' + goalSeg() +
       '<label class="f">Minutes: <b class="acc">' + st.minutes + '</b></label>' +
@@ -822,13 +856,13 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.8 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.9 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
   function render() {
     header();
-    var v = tab === 'today' ? viewToday() : tab === 'history' ? viewHistory() : tab === 'records' ? viewRecords() : viewSettings();
+    var v = screen === 'activities' ? window.LH_ACTIVITY_UI.view(S) : tab === 'today' ? viewToday() : tab === 'history' ? viewHistory() : tab === 'records' ? viewRecords() : viewSettings();
     $('#view').innerHTML = v;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     drawRest();
@@ -881,7 +915,7 @@
 
   // ---------- backup ----------
   function exportBackup() {
-    var data = JSON.stringify({ app: 'lifthub-web', version: 1, exported: new Date().toISOString(), data: S }, null, 1);
+    var data = window.LH_ACTIVITY_SESSION.backup(window.LH_ACTIVITY_UI.snapshot(S));
     var name = 'LiftHub-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     var file;
     try { file = new File([data], name, { type: 'application/json' }); } catch (e) { file = null; }
@@ -897,11 +931,11 @@
     var r = new FileReader();
     r.onload = function () {
       try {
-        var o = JSON.parse(r.result), d = o && o.app === 'lifthub-web' ? o.data : null;
-        if (!d || !Array.isArray(d.workouts) || !d.settings) throw new Error('bad');
-        if (!confirm('Replace everything on this phone with this backup (' + d.workouts.length + ' workouts)?')) return;
-        S = d; save(); load(); restEnd = 0; toast('Restored ' + S.workouts.length + ' workouts'); render();
-      } catch (e) { toast('That file is not a Lift Hub web backup'); }
+        var d = window.LH_ACTIVITY_SESSION.restore(r.result);
+        if (!confirm('Replace lifting history, activity history and unfinished drafts with this backup (' + d.workouts.length + ' workouts)?')) return;
+        persistState(d); load(); window.LH_ACTIVITY_UI.reset(); restEnd = 0;
+        toast('Restored ' + S.workouts.length + ' workouts and ' + S.activityLog.sessions.length + ' activities'); render();
+      } catch (e) { toast('Restore failed; nothing replaced: ' + e.message); }
     };
     r.readAsText(file);
   }
@@ -910,10 +944,11 @@
   document.addEventListener('click', function (ev) {
     unlockAudio();
     var b = ev.target.closest('[data-a],[data-tab]'); if (!b) return;
-    if (b.dataset.tab) { tab = b.dataset.tab; openWorkout = null; render(); window.scrollTo(0, 0); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab; screen = null; openWorkout = null; render(); window.scrollTo(0, 0); return; }
     var a = b.dataset.a, i = +b.dataset.i, j = +b.dataset.j, v = b.dataset.v;
     var it = S.active && !isNaN(i) ? S.active.items[i] : null;
     switch (a) {
+      case 'activities': screen = 'activities'; tab = 'today'; render(); window.scrollTo(0, 0); break;
       case 'goal': S.settings.goal = v; S.plan = null; save(); render(); break;
       case 'gen': makePlan(); render(); break;
       case 'split': S.settings.split = v; S.settings.splitDay = 0; S.plan = null; save(); render(); break;
@@ -1141,7 +1176,7 @@
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // A new version takes over in the background; reload once so the phone shows it right away (no second refresh needed).
     var hadSw = !!navigator.serviceWorker.controller, reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSw && !reloaded && !S.active) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSw && !reloaded && !S.active && !window.LH_ACTIVITY_UI.hasPending()) { reloaded = true; location.reload(); } });
     navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () { });
   }
   window.__LH = { state: function () { return S; }, render: render };
