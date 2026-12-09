@@ -11,12 +11,16 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check activities.js && node --check activity-storage.js
-      - run: node --test test/activities.test.js
-      - run: node test/logic.test.js
-      - run: node test/progression.test.js
+      - run: node --check activities.js && node --check activity-storage.js && node --check activity-editor.js && node --check activity-session.js && node --check activity-ui.js && node --check app.js
+      - name: Activity models, drafts and storage checks
+        run: node --test test/activities.test.js test/activity-editor.test.js
+      - name: Existing lifting logic and progression checks
+        run: node test/logic.test.js && node test/progression.test.js
+      - name: Browser save, restore, reload and offline checks
+        run: node test/activity-browser.cjs

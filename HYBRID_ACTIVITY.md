@@ -1,34 +1,26 @@
-# Hybrid activity foundation (phase 1, not a released UI)
+# Hybrid activities: phases 1 and 2
 
-## Implemented
-activities.js mirrors Android ActivityMetrics.kt. Actual distanceMeters, durationSeconds, repetitions,
-machineCalories and loadLb remain distinct. Targets never become completed work. Finish retains only
-checked segments, marks incomplete sessions honestly, and keeps per-hand versus total loads explicit.
-Pace requires actual distance/time. Minutes x reported effort is a workload proxy, not injury prediction.
-No activity values enter the existing lifting set records, volume, PRs, XP or hard-set calculations.
+The typed foundation is now connected to manual logging screens, raw persistent drafts, history and full backups.
+Today -> Activities / DEKA / Ruck. If unfinished, the same button says Resume activity.
+Start a single activity or DEKA; enter actual measurements, check finished segments, review and save.
+Custom sessions can add segments. DEKA reference order is fixed. Unchecked entries are not completed work.
 
-activity-storage.js adds activityLog { version: 1, sessions: [...] } through an explicit, non-mutating
-state migration. Existing state/backup files get an empty activity journal. Unknown versions and invalid
-result metadata are rejected. Storage failures propagate instead of being reported as successful saves.
-The new helpers are not yet connected to app.js load/save/import/export. There is no new logging screen.
-Old unit-in-name history remains untouched and ambiguous; no automatic reclassification is attempted.
+Weights are pounds; distance input can be meters/yards/miles and is stored as meters. Time input is seconds.
+Elapsed session time is optional and includes rest; no automatic timer or GPS is implied.
+Carry load can be per-hand or total. Row/ski pace uses seconds per 500m; running/rucking pace uses seconds per mile.
+Classification is TRAINING, REFERENCE_UNVERIFIED or MODIFIED, never an official race result.
+The adult DEKA reference remains the phase-1 November 18, 2026 workload. Check current event/division standards.
 
-## DEKA
-Adult individual FIT reference: run/walk 500m before each zone, 20 total segments.
-Zone targets: 30 reps, 500m, 20 reps, 25 reps, 500m, 100m, 25 machine calories, 20 reps, 100m, 20 reps.
-Zone 4 is the sit-up throw. Zone 8 is over a 4-foot structure, not a shoulder-over substitute.
-Template ID: deka-fit-adult-20261118. Source checked December 9, 2026:
-https://dekafit.zendesk.com/hc/en-us/articles/360044766533-DEKA-Official-Rulebook
-No inferred starting weights, equipment-load certification, official scores, youth/team/ruck variants,
-or MILE/STRONG/ATLAS support. Equipment and division standards require separate implementation.
-Reference results remain REFERENCE_UNVERIFIED; substitutions/scaling are MODIFIED.
+Draft schema version 1 stores raw text independently of validated results. Full web backups version 2 include
+both raw draft and result history; prior version 1 backups remain accepted. Unsupported/corrupt versions stop
+before storage is overwritten. A quota failure leaves edits in memory with an explicit warning, retry button,
+and a full recovery export. Web Locks prevent concurrent same-origin writers; stale external writes are rejected.
+The physical iPhone Safari/offline and Android upgrade checks remain pending until actually performed.
 
-## Validation and release boundaries
-37 local Node tests pass: conversions, checked-only completion, no fake reps, reference ordering,
-partial/modified sessions, metadata validation, backup round trips, legacy state preservation and storage failure.
-CI additionally executes the existing logic and progression suites. Browser/iPhone testing is pending.
-No index.html or service-worker change in this phase: nothing new is deployed to the live PWA.
+No changes to existing program prescriptions, lifting hard-set counts, XP, strength records or progression.
+Activity workload is not yet consumed by the coach or recovery estimator. New physique routines, coordinated
+scheduling, race blocks, explicit periodization and legacy-unit cleanup are later work, not hidden behind this UI.
 
-Next: equivalent entry/history screens and durable drafts, integration into app backup/storage, safe
-activity-aware scheduling, separate physique-first routines, explicit periodization, race preparation.
-Do not claim these follow-up features are implemented. Do not merge/deploy this as a finished user feature.
+CI includes the old lifting suites, 37 activity-model tests, editor/storage tests and a Chromium end-to-end script.
+Read the latest CI results rather than assuming compilation or test code means executed verification.
+Both repositories remain draft PRs until release review. No production data is accessed by these tests.
