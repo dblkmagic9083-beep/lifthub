@@ -1,44 +1,55 @@
-# Lift Hub web: development notes
+# Lift Hub web handoff
 
-## Current branch (2026-12-09)
-Branch feat/hybrid-activity-foundation, draft PR #11. Main still web 2.8 until merged.
-Candidate web 2.9 (cache lifthub-2.9.0) now wires the manual Activities screen into Today.
-The old handoff is retained verbatim in docs/history/CLAUDE-web2.8.md.
-Companion Android WorkoutLog PR #9. All new features must be implemented in both apps.
+## Source of truth / release boundary
+GitHub main is the source of truth. Branch feat/hybrid-activity-foundation, draft PR #11.
+Candidate web 2.10, cache lifthub-2.10.0. Main/Pages remain 2.8 until merge/deployment.
+Companion Android WorkoutLog PR #9, candidate v0.21.0. All features go into both apps.
+Prior handoffs are preserved in docs/history/CLAUDE-web2.8.md and CLAUDE-phase2.md.
 
-## Implemented
-- Manual run/walk, ruck, row, ski, carry, sled, air-bike calories, hang and rep-station logging.
-- Adult DEKA FIT 20-segment reference workload; actuals stay blank, no guessed weights or official score.
-- Separate distance, seconds, repetitions, machine calories and pounds; carry load basis explicit.
-- Raw drafts autosave and resume after reload, including incomplete numeric text; only checked work finishes.
-- Review/confirm partial completion, details/history, equipment/terrain/modification notes and pace display.
-- Full Settings backup version 2 includes activity results and raw draft; imports version 1 or 2.
-- No silent reset on corrupt/future data; storage failures are visible, pending edits retained for retry/recovery export.
-- Exclusive Web Lock for one writer per origin. A second tab/window is blocked; unsupported browsers fail safely.
-- Every new runtime module is included in index.html and the offline cache.
-- Existing lifting history, routine targets, progression, XP and hard-set calculations remain separate.
+## Implemented through phase 3
+Manual typed activities, DEKA 20-segment workload reference, checked-only results, persistent raw drafts,
+history, full backups, visible storage-failure recovery, exclusive single-writer browser lock and offline cache.
+Today -> Hybrid physique planner is now a separate opt-in route. It never edits existing routine targets,
+global goal, split/day counter, or the global training block. It uses actual logs without inventing completed work.
 
-## Structure
-Existing UI/storage closure: app.js; lifthub.v1 remains the one storage key.
-activities.js = typed result policy; activity-storage.js = result migration/codec.
-activity-editor.js = versioned raw form policy; activity-session.js = full-state persistence/backup/writer lock.
-activity-ui.js = manual editor/history, storage-failure recovery; no accounts or server.
-Old unit-in-name exercise history is not reinterpreted or auto-converted.
+Setup: 3-6 weekdays, 30-90 minutes, FIVE_WEEK/STEADY, EASY/RUCK/EMOM, optional event countdown.
+3-4 days use two full-body anchors; 5-6 use four upper/lower anchors. Conflict handling can replace hard sessions
+with easy work. Rucks replace conditioning every other week, never add another session. No starting loads guessed.
+Daily check-in is UNKNOWN/NORMAL/LOW/PAIN and expires by local date. Future sessions are previews.
+Recent overlapping demanding work can replace today's session or trim sets/suppress load increases.
+Any actual work today prevents automatic second-session prescription; missed sessions are never stacked.
+Rules are conservative product heuristics, not measured recovery percentages or injury predictions.
+
+hybrid.js = versioned settings validation, calendar/layout, activity/lifting workload facts and recommendations.
+hybrid-templates.js = stable gear-filtered lifting choices; hybrid-training.js uses existing progression with
+original baseline set counts BEFORE trimming. Reduced sessions cannot earn a load increase for doing fewer sets.
+hybrid-ui.js = setup/check-in/week/reasons/start controls; app.js wires exclusive durable starts into existing logger.
+Warm-up/rest/transition time allowances are explicit. Missing gear/time-budget omissions are visible.
+
+Settings hybridProfile version 1 is optional in lifthub.v1. Full backup version 3 accepts versions 1-3.
+Malformed/future hybrid settings fail before persistent replacement; no silent defaults/data reset.
+Runtime modules are included in index and service-worker cache. No npm/application dependency added.
 
 ## Verification
-Run node --test test/activities.test.js test/activity-editor.test.js
-Run node test/logic.test.js && node test/progression.test.js
-Run node test/activity-browser.cjs (Node 22 and Chromium, no npm dependencies).
-Browser script exercises real controls, reload, storage failure/retry, full backup restore, second-tab blocking and offline reload.
-Inspect current CI results before claiming those checks pass. Device Safari/iPhone testing is still pending.
+node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js
+node test/logic.test.js && node test/progression.test.js
+node test/activity-browser.cjs && node test/hybrid-browser.cjs
+Integration run passed 98 activity/editor/hybrid Node tests, 65 legacy logic checks, 32 progression checks,
+and actual Chromium flows: draft reload/partial save, quota failure/retry, full backup/restore, second-tab lock,
+offline activity and hybrid reload, readiness changes, exclusive hybrid start, unchanged existing programs,
+and a real logged ruck changing the next day's lower-body prescription. No uncaught browser errors in those flows.
+Read current CI results before claiming a later commit passed. Physical Safari/iPhone verification remains pending.
 
-## Not implemented
-No coordinated hybrid scheduler, physique-first program, explicit periodization selector, race taper,
-activity-aware muscle recovery/coach, GPS or automatic activity timing. These logs do not yet change training plans.
-DEKA modifications are text notes; no certified movement judging or load standards enforcement.
+## Limitations
+No race-specific blocks/taper, GPS, automatic activity stopwatch, automatic EMOM exercise/load prescription,
+calorie/nutrition prescription, certified DEKA judging, diagnostic recovery model or legacy-unit review UI.
+Event date is countdown only. Ruck/EMOM days use guidance and existing manual activity entry.
+The old global recovery percentage and legacy timed-workout analytics are unchanged.
+Generated hybrid templates are separate, not editable saved My routines. Existing routines stay editable.
+Android has the on-device coach integration; web has explainable deterministic policy, not a new AI service.
 
 ## Preserve
-Pounds, checked-only saved work, excluded warm-ups, explicit migrations, backup compatibility, existing targets.
-Never clear localStorage as a repair. Never invent starting weights. No new packages without owner approval.
-GitHub-first work while owner is at work. No phone test requirement to block suitable automated development.
-Bump displayed version/cache when shipped scripts change. Do not call the branch live before merge/deployment.
+Pounds; checked work only; exclude warm-ups; never invent first weights; preserve targets, history and backups.
+No storage clearing/uninstall/destructive migration as a fix. No server/accounts. Ask before new dependencies.
+GitHub-first while owner is at work. Do not block code/automated tests on local USB/device access.
+Update handoff and versions/cache when shipped scripts change. Do not describe a draft branch as live.

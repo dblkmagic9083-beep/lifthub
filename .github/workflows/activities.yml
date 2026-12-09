@@ -17,10 +17,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check activities.js && node --check activity-storage.js && node --check activity-editor.js && node --check activity-session.js && node --check activity-ui.js && node --check app.js
-      - name: Activity models, drafts and storage checks
-        run: node --test test/activities.test.js test/activity-editor.test.js
+      - name: Syntax checks
+        run: |
+          for file in activities.js activity-storage.js activity-editor.js activity-session.js activity-ui.js hybrid.js hybrid-templates.js hybrid-training.js hybrid-ui.js app.js; do node --check "$file"; done
+      - name: Activity models, drafts, storage and hybrid planner checks
+        run: node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js
       - name: Existing lifting logic and progression checks
         run: node test/logic.test.js && node test/progression.test.js
-      - name: Browser save, restore, reload and offline checks
-        run: node test/activity-browser.cjs
+      - name: Actual browser activity and hybrid flows
+        run: node test/activity-browser.cjs && node test/hybrid-browser.cjs
