@@ -1,0 +1,180 @@
+ok 78 - events deduplicated
+  ---
+  duration_ms: 1.221112
+  type: 'test'
+  ...
+# Subtest: week five reduces independently of fixed targets
+ok 79 - week five reduces independently of fixed targets
+  ---
+  duration_ms: 0.330879
+  type: 'test'
+  ...
+# Subtest: steady mode disables scheduled deload
+ok 80 - steady mode disables scheduled deload
+  ---
+  duration_ms: 0.302737
+  type: 'test'
+  ...
+# Subtest: seven days and no unavailable training
+ok 81 - seven days and no unavailable training
+  ---
+  duration_ms: 0.750191
+  type: 'test'
+  ...
+# Subtest: readiness not projected to future
+ok 82 - readiness not projected to future
+  ---
+  duration_ms: 5.005278
+  type: 'test'
+  ...
+# Subtest: ruck replaces rather than adds conditioning
+ok 83 - ruck replaces rather than adds conditioning
+  ---
+  duration_ms: 1.141151
+  type: 'test'
+  ...
+# Subtest: missing effort reported
+ok 84 - missing effort reported
+  ---
+  duration_ms: 2.308776
+  type: 'test'
+  ...
+# Subtest: reject unsupported profiles
+ok 85 - reject unsupported profiles
+  ---
+  duration_ms: 0.357759
+  type: 'test'
+  ...
+# Subtest: all supported weekday combinations avoid adjacent overlapping hard work
+ok 86 - all supported weekday combinations avoid adjacent overlapping hard work
+  ---
+  duration_ms: 16.391348
+  type: 'test'
+  ...
+# Subtest: invalid calendar date rejected
+ok 87 - invalid calendar date rejected
+  ---
+  duration_ms: 0.252841
+  type: 'test'
+  ...
+# Subtest: calendar DST dates stay one day apart
+ok 88 - calendar DST dates stay one day apart
+  ---
+  duration_ms: 0.062894
+  type: 'test'
+  ...
+# Subtest: activity facts use actual sessions, not distances as reps
+ok 89 - activity facts use actual sessions, not distances as reps
+  ---
+  duration_ms: 0.302406
+  type: 'test'
+  ...
+# Subtest: partial actual ruck is still workload
+ok 90 - partial actual ruck is still workload
+  ---
+  duration_ms: 0.081913
+  type: 'test'
+  ...
+# Subtest: budget includes warmup rest transitions
+ok 91 - budget includes warmup rest transitions
+  ---
+  duration_ms: 0.942992
+  type: 'test'
+  ...
+# Subtest: no equipment does not fabricate a workout
+ok 92 - no equipment does not fabricate a workout
+  ---
+  duration_ms: 0.163777
+  type: 'test'
+  ...
+# Subtest: missing profile leaves loads blank
+ok 93 - missing profile leaves loads blank
+  ---
+  duration_ms: 0.209877
+  type: 'test'
+  ...
+# Subtest: reduced plan clamps increase
+ok 94 - reduced plan clamps increase
+  ---
+  duration_ms: 0.369427
+  type: 'test'
+  ...
+# Subtest: inputs and legacy targets are not mutated
+ok 95 - inputs and legacy targets are not mutated
+  ---
+  duration_ms: 0.207853
+  type: 'test'
+  ...
+# Subtest: real progression progresses only full baseline
+ok 96 - real progression progresses only full baseline
+  ---
+  duration_ms: 1.137876
+  type: 'test'
+  ...
+# Subtest: real progression increase suppressed after demanding workload
+ok 97 - real progression increase suppressed after demanding workload
+  ---
+  duration_ms: 0.26501
+  type: 'test'
+  ...
+# Subtest: hybrid state survives full backup and bad profile is rejected
+ok 98 - hybrid state survives full backup and bad profile is rejected
+  ---
+  duration_ms: 1.656287
+  type: 'test'
+  ...
+1..98
+# tests 98
+# suites 0
+# pass 98
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 128.344915
+65 passed
+PASS upper barbell uses a five pound step
+PASS lower barbell compound can use ten pounds
+PASS lower dumbbell lift does not inherit ten pound jumps
+PASS lower kettlebell lift uses handheld default
+PASS lower barbell falls back to five below ten percent
+PASS 10 to 15 pounds is blocked and a rep is added
+PASS rep bridge is bounded at two extra reps
+PASS fixed five reps never become six
+PASS fixed target progresses normally when eligible
+PASS partial baseline does not earn a weight increase
+PASS cap does not fabricate an intermediate weight
+PASS at equipment maximum adds a bounded rep
+PASS lower equipment cap is respected
+PASS smaller default step fits equipment cap
+PASS isolation lifts do not inherit lower compound jumps
+PASS exact ten percent increase is allowed
+PASS a jump over ten percent is blocked
+PASS handheld gear takes precedence over barbell tag
+PASS invalid numeric input is rejected
+PASS prescribe integration uses handheld progression
+PASS direct planned entry point is adapted
+PASS fixed routines preserve targets, note and input history
+PASS generated plans also receive new progression
+PASS partial logged baseline cannot trigger an increase
+PASS no profile and no history still means no invented start weight
+PASS return from break keeps existing reduction
+PASS hard effort does not earn a weight increase
+PASS two missed sessions preserve the existing reduction
+PASS easy mid-range session uses guarded progression
+PASS deload-aware reference behavior is preserved
+PASS adapter can be loaded twice without double increments
+PASS browser script attaches to LH before app.js
+32 progression tests passed (policy + real planning API)
+PASS: typed row draft survives a complete page reload
+PASS: checked-only partial result, distinct meters and unchanged lifting history
+PASS: storage failure retains edits and retry saves them
+PASS: Settings export/restore includes results and unfinished draft
+PASS: second tab cannot become a concurrent writer
+PASS: offline reload loads the activity editor and resumes saved input
+PASS: DEKA starts twenty ordered blank segments without inventing results
+PASS: no uncaught browser JavaScript exceptions
+PASS: separate opt-in hybrid setup leaves programs and global goals unchanged
+PASS: readiness reduces or stops work; failed start cannot invent an active session
+PASS: a real logged ruck changes the next day lower-body prescription
+PASS: full backup/restore and offline reload preserve hybrid settings with no browser exceptions

@@ -67,6 +67,21 @@
   });
   window.LH_ACTIVITY_UI.connect({ read: function () { return S; }, commit: persistState, render: function () { render(); },
     back: function () { screen = null; tab = 'today'; render(); } });
+  window.LH_HYBRID_UI.connect({
+    read: function () { return S; }, commit: persistState, records: records, exercises: EX, avail: avail, lifter: lifter,
+    render: render,
+    back: function () { screen = null; tab = 'today'; render(); },
+    activities: function () { screen = 'activities'; tab = 'today'; render(); },
+    startLifting: function (plan) {
+      if (S.active) throw new Error('Finish or discard the existing lifting session first');
+      if (!plan.items.length || plan.splitDay !== -1) throw new Error('Invalid hybrid plan');
+      var now = Date.now();
+      var next = Object.assign({}, S, { active: { id: now, start: now, note: plan.dayName,
+        items: plan.items.map(function (it) { return { exId: it.exId, rest: it.rest, note: it.note, sets: newSets(it) }; }) } });
+      persistState(next);
+      screen = null; tab = 'today'; render();
+    }
+  });
   if (!S.settings.cycleStart) { S.settings.cycleStart = Date.now(); save(); }
   function blockWeek() { return S.settings.autoDeload ? LH.cycleWeek(S.settings.cycleStart, Date.now()) : 0; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
@@ -550,12 +565,13 @@
   function stat(v, label) { return '<div class="stat"><b>' + esc(v) + '</b><span>' + esc(label) + '</span></div>'; }
 
   function viewToday() {
+    if (screen === 'hybrid') return window.LH_HYBRID_UI.view();
     if (S.active) return viewLogger();
     if (timer) return viewTimer();
     if (screen === 'programs') return viewPrograms();
     if (screen === 'routine' && rd) return viewRoutineEdit();
     var st = S.settings, sp = LH.SPLITS[st.split] || LH.SPLITS.AUTO;
-    var h = '<div class="card"><button class="wide" data-a="activities">' + (S.activityDraft ? 'Resume activity / DEKA / Ruck' : 'Activities / DEKA / Ruck') + '</button></div>' + weeklyCard() + blockCard() + profileCard();
+    var h = '<div class="card"><button class="wide" data-a="hybrid">Hybrid physique planner</button></div>' + '<div class="card"><button class="wide" data-a="activities">' + (S.activityDraft ? 'Resume activity / DEKA / Ruck' : 'Activities / DEKA / Ruck') + '</button></div>' + weeklyCard() + blockCard() + profileCard();
     var rec = LH.recovery(records(), Date.now());
     h += '<div class="card"><h2>Today\'s plan</h2>' + goalSeg() +
       '<label class="f">Minutes: <b class="acc">' + st.minutes + '</b></label>' +
@@ -856,7 +872,7 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.9 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.10 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
   }
 
@@ -949,6 +965,7 @@
     var it = S.active && !isNaN(i) ? S.active.items[i] : null;
     switch (a) {
       case 'activities': screen = 'activities'; tab = 'today'; render(); window.scrollTo(0, 0); break;
+      case 'hybrid': screen = 'hybrid'; tab = 'today'; render(); window.scrollTo(0, 0); break;
       case 'goal': S.settings.goal = v; S.plan = null; save(); render(); break;
       case 'gen': makePlan(); render(); break;
       case 'split': S.settings.split = v; S.settings.splitDay = 0; S.plan = null; save(); render(); break;

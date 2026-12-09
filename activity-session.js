@@ -2,13 +2,15 @@
 (function (root, factory) {
   const common = typeof module === 'object' && module.exports;
   const api = factory(common ? require('./activity-storage.js') : root.LH_ACTIVITY_STORAGE,
-    common ? require('./activity-editor.js') : root.LH_ACTIVITY_EDITOR);
+    common ? require('./activity-editor.js') : root.LH_ACTIVITY_EDITOR,
+    common ? require('./hybrid.js') : root.LH_HYBRID);
   if (common) module.exports = api; else root.LH_ACTIVITY_SESSION = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Store, Editor) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Store, Editor, Hybrid) {
   'use strict';
   function normalize(state) {
     const next = Store.migrateState(state);
     if (!next.settings || typeof next.settings !== 'object' || Array.isArray(next.settings)) throw new Error('Invalid settings');
+    if (next.settings.hybridProfile != null) Hybrid.validate(next.settings.hybridProfile);
     const draft = next.activityDraft == null ? null : Editor.validate(next.activityDraft);
     if (draft && next.activityLog.sessions.some(r => r.id === draft.id)) throw new Error('Draft ID duplicates a saved activity');
     return Object.assign({}, next, { activityDraft: draft });
@@ -18,10 +20,10 @@
     if (next.activityDraft && next.activityDraft.id !== form.id) throw new Error('The saved draft changed. Reload before saving.');
     return Object.assign({}, Store.append(next, Editor.toDraft(form)), { activityDraft: null });
   }
-  function backup(state) { return JSON.stringify({ app: 'lifthub-web', version: 2, exported: new Date().toISOString(), data: normalize(state) }, null, 1); }
+  function backup(state) { return JSON.stringify({ app: 'lifthub-web', version: 3, exported: new Date().toISOString(), data: normalize(state) }, null, 1); }
   function restore(text) {
     const o = JSON.parse(text);
-    if (!o || o.app !== 'lifthub-web' || ![1, 2].includes(o.version)) throw new Error('Unsupported Lift Hub backup version');
+    if (!o || o.app !== 'lifthub-web' || ![1, 2, 3].includes(o.version)) throw new Error('Unsupported Lift Hub backup version');
     return normalize(o.data);
   }
   // Called only by the exclusive writer; also detects writes from an older app tab.
