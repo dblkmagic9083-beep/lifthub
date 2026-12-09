@@ -1,0 +1,38 @@
+name: Integrate hybrid planner once
+on:
+  push:
+    branches: [feat/hybrid-activity-foundation]
+    paths: [.github/workflows/integrate-hybrid-once.yml, tools/integrate_hybrid.py]
+permissions:
+  contents: write
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/hybrid-activity-foundation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integrate and verify actual web application
+        run: |
+          set -o pipefail
+          {
+            python3 tools/integrate_hybrid.py &&
+            node --check app.js && node --check hybrid-ui.js &&
+            node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js &&
+            node test/logic.test.js && node test/progression.test.js &&
+            node test/activity-browser.cjs && node test/hybrid-browser.cjs
+          } 2>&1 | tee /tmp/hybrid-build.txt
+      - name: Retain integrated sources and actual verification outcome
+        if: always()
+        run: |
+          mkdir -p docs
+          tail -n 180 /tmp/hybrid-build.txt > docs/hybrid-integration-build.txt || true
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app.js index.html sw.js activity-session.js test/hybrid-browser.cjs docs/hybrid-integration-build.txt
+          git diff --cached --quiet || git commit -m 'Wire hybrid planner UI and retain verification outcome'
+          git push origin HEAD:feat/hybrid-activity-foundation
