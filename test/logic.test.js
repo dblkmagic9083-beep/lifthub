@@ -28,6 +28,14 @@ t('break -> 90%', () => {
   assert.strictEqual(LH.prescribe(e, h, 'STRENGTH', gym, now, man).sets[0].w, 180);
 });
 t('generate fits gym', () => { const p = LH.generate(S.exercises, [], 'HYPERTROPHY', 60, gym, now, 1, {}, man); assert.ok(p.items.length >= 3, p.items.length); assert.ok(p.minutes <= 60); });
+t('session order: explosive first, core last, on every seed', () => {
+  const d = LH.splitDay('FULL_BODY', 2);
+  for (let seed = 1; seed <= 20; seed++) {
+    const p = LH.generate(S.exercises, [], 'HYPERTROPHY', 60, gym, now, seed, {}, man, d, 2);
+    const ranks = p.items.map(i => LH.sessionRank(S.exercises.find(e => e.id === i.exId)));
+    assert.deepStrictEqual(ranks, [...ranks].sort((a, b) => a - b), 'seed ' + seed);
+  }
+});
 t('generate bodyweight only', () => { const p = LH.generate(S.exercises, [], 'GENERAL', 45, { gear: [] }, now, 2, {}, man); p.items.forEach(i => assert.strictEqual(S.exercises.find(e => e.id === i.exId).gear.length, 0)); assert.ok(p.items.length > 0); });
 t('xp level 50 total', () => { let s = 0; for (let l = 1; l < 50; l++) s += LH.xpForLevel(l); assert.strictEqual(s, 169540); });
 t('volume skips warmups', () => assert.strictEqual(LH.volume([{ w: 45, r: 10, done: true, warm: true }, { w: 100, r: 5, done: true }, { w: 100, r: 5 }]), 500));
