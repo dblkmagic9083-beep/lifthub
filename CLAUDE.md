@@ -1,55 +1,39 @@
-# Lift Hub web handoff
+# Lift Hub handoff: isolated test preview
 
-## Source of truth / release boundary
-GitHub main is the source of truth. Branch feat/hybrid-activity-foundation, draft PR #11.
-Candidate web 2.10, cache lifthub-2.10.0. Main/Pages remain 2.8 until merge/deployment.
-Companion Android WorkoutLog PR #9, candidate v0.21.0. All features go into both apps.
-Prior handoffs are preserved in docs/history/CLAUDE-web2.8.md and CLAUDE-phase2.md.
+## Source / release boundary
+GitHub main is source of truth. Branch feat/hybrid-activity-foundation, draft PR #11.
+Main/public Pages remain 2.8; integrated candidate is 2.10. Companion Android PR #9 is v0.21.0.
+Complete phase-3 architecture and constraints are retained verbatim in docs/history/CLAUDE-phase3.md.
+Earlier handoffs remain in docs/history. Read those before changing planner, logging or persistence behavior.
 
-## Implemented through phase 3
-Manual typed activities, DEKA 20-segment workload reference, checked-only results, persistent raw drafts,
-history, full backups, visible storage-failure recovery, exclusive single-writer browser lock and offline cache.
-Today -> Hybrid physique planner is now a separate opt-in route. It never edits existing routine targets,
-global goal, split/day counter, or the global training block. It uses actual logs without inventing completed work.
+## Test-release preparation (December 10, 2026)
+Owner approved release preparation, not main merge/deployment.
+Workflow .github/workflows/test-preview.yml packages an isolated standalone desktop-browser HTML file,
+ZIP, source/checksum manifest and instructions. It is triggered only by [test-release] in a feature-branch
+push message or workflow_dispatch on that branch. It publishes web-v2.10.0-rc.1 as prerelease, NOT latest.
+Check the actual workflow and release assets before claiming the preview exists.
 
-Setup: 3-6 weekdays, 30-90 minutes, FIVE_WEEK/STEADY, EASY/RUCK/EMOM, optional event countdown.
-3-4 days use two full-body anchors; 5-6 use four upper/lower anchors. Conflict handling can replace hard sessions
-with easy work. Rucks replace conditioning every other week, never add another session. No starting loads guessed.
-Daily check-in is UNKNOWN/NORMAL/LOW/PAIN and expires by local date. Future sessions are previews.
-Recent overlapping demanding work can replace today's session or trim sets/suppress load increases.
-Any actual work today prevents automatic second-session prescription; missed sessions are never stacked.
-Rules are conservative product heuristics, not measured recovery percentages or injury predictions.
-
-hybrid.js = versioned settings validation, calendar/layout, activity/lifting workload facts and recommendations.
-hybrid-templates.js = stable gear-filtered lifting choices; hybrid-training.js uses existing progression with
-original baseline set counts BEFORE trimming. Reduced sessions cannot earn a load increase for doing fewer sets.
-hybrid-ui.js = setup/check-in/week/reasons/start controls; app.js wires exclusive durable starts into existing logger.
-Warm-up/rest/transition time allowances are explicit. Missing gear/time-budget omissions are visible.
-
-Settings hybridProfile version 1 is optional in lifthub.v1. Full backup version 3 accepts versions 1-3.
-Malformed/future hybrid settings fail before persistent replacement; no silent defaults/data reset.
-Runtime modules are included in index and service-worker cache. No npm/application dependency added.
+The build script only writes dist/. Production app.js/index.html/sw.js and other runtime files are unchanged.
+Inline wrapper transformations: lifthub.preview.v2_10_rc1 storage/lock, lifthub-web-preview backup application ID,
+no manifest/service-worker registration, all runtime JS/CSS/icons embedded, persistent TEST PREVIEW banner.
+The preview does not touch lifthub.v1 or replace the public PWA. Its exports must not restore into the live app.
+This is a desktop file preview, not a hosted iPhone installation. Real Safari/iPhone testing remains pending.
 
 ## Verification
-node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js
-node test/logic.test.js && node test/progression.test.js
-node test/activity-browser.cjs && node test/hybrid-browser.cjs
-Integration run passed 98 activity/editor/hybrid Node tests, 65 legacy logic checks, 32 progression checks,
-and actual Chromium flows: draft reload/partial save, quota failure/retry, full backup/restore, second-tab lock,
-offline activity and hybrid reload, readiness changes, exclusive hybrid start, unchanged existing programs,
-and a real logged ruck changing the next day's lower-body prescription. No uncaught browser errors in those flows.
-Read current CI results before claiming a later commit passed. Physical Safari/iPhone verification remains pending.
+Production regression tests run unchanged first: activity/editor/hybrid models, logic/progression and both Chromium flows.
+The build generates copies of the browser harnesses directed at the actual standalone file:// distributable.
+These test draft reload, checked-only saves, quota failure/retry, preview backup restore, one-writer protection,
+offline reload, hybrid settings/start/readiness/ruck adjustment, unchanged production-key sentinel and preview backup ID.
+No passing claim without observing the corresponding completed workflow. No new npm/application dependencies.
 
-## Limitations
-No race-specific blocks/taper, GPS, automatic activity stopwatch, automatic EMOM exercise/load prescription,
-calorie/nutrition prescription, certified DEKA judging, diagnostic recovery model or legacy-unit review UI.
-Event date is countdown only. Ruck/EMOM days use guidance and existing manual activity entry.
-The old global recovery percentage and legacy timed-workout analytics are unchanged.
-Generated hybrid templates are separate, not editable saved My routines. Existing routines stay editable.
-Android has the on-device coach integration; web has explainable deterministic policy, not a new AI service.
+## Remaining
+All prior phase-3 limits remain: no automatic conditioning prescription, stopwatch/GPS, event-specific taper,
+nutrition, certified DEKA judging or form checker. Event date is countdown only. Legacy timed analytics remain.
+Next product work after test-release validation: actual follow-along conditioning sessions in both apps.
 
 ## Preserve
-Pounds; checked work only; exclude warm-ups; never invent first weights; preserve targets, history and backups.
-No storage clearing/uninstall/destructive migration as a fix. No server/accounts. Ask before new dependencies.
-GitHub-first while owner is at work. Do not block code/automated tests on local USB/device access.
-Update handoff and versions/cache when shipped scripts change. Do not describe a draft branch as live.
+Every feature in both apps. Pounds; checked work only; excluded warm-ups; no invented starting weights.
+Explicit migrations and backup compatibility; keep existing routines/history/global programming unchanged.
+No clear-storage/uninstall/destructive fixes; no accounts/server or unapproved dependencies.
+GitHub-first while owner is at work. Device tests are separate pending work, not a block on suitable code tests.
+Update this handoff and push changes. Main merge and public deployment require separate approval.
