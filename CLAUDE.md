@@ -1,39 +1,40 @@
-# Lift Hub handoff: isolated test preview
+# Lift Hub: read HANDOFF.md first
 
-## Source / release boundary
-GitHub main is source of truth. Branch feat/hybrid-activity-foundation, draft PR #11.
-Main/public Pages remain 2.8; integrated candidate is 2.10. Companion Android PR #9 is v0.21.0.
-Complete phase-3 architecture and constraints are retained verbatim in docs/history/CLAUDE-phase3.md.
-Earlier handoffs remain in docs/history. Read those before changing planner, logging or persistence behavior.
+Current continuation handoff: [HANDOFF.md](HANDOFF.md), snapshot December 10, 2026.
+Read on `feat/hybrid-activity-foundation`. Prior CLAUDE is preserved verbatim in
+`docs/history/CLAUDE-before-2026-12-10-5a805af2.md`; phase-3 detail is in `docs/history/CLAUDE-phase3.md`.
 
-## Test-release preparation (December 10, 2026)
-Owner approved release preparation, not main merge/deployment.
-Workflow .github/workflows/test-preview.yml packages an isolated standalone desktop-browser HTML file,
-ZIP, source/checksum manifest and instructions. It is triggered only by [test-release] in a feature-branch
-push message or workflow_dispatch on that branch. It publishes web-v2.10.0-rc.1 as prerelease, NOT latest.
-Check the actual workflow and release assets before claiming the preview exists.
+## Current boundary
 
-The build script only writes dist/. Production app.js/index.html/sw.js and other runtime files are unchanged.
-Inline wrapper transformations: lifthub.preview.v2_10_rc1 storage/lock, lifthub-web-preview backup application ID,
-no manifest/service-worker registration, all runtime JS/CSS/icons embedded, persistent TEST PREVIEW banner.
-The preview does not touch lifthub.v1 or replace the public PWA. Its exports must not restore into the live app.
-This is a desktop file preview, not a hosted iPhone installation. Real Safari/iPhone testing remains pending.
+- Candidate web 2.10; cache lifthub-2.10.0; PR #11 is draft/unmerged and currently reports a merge conflict.
+- Main advanced independently to 0c22e99b3c5df114218d69ffe9103df1945bd556 at this snapshot. Preserve its newer exercise-order changes when reconciling.
+- The hybrid candidate is not merged. This handoff did not verify the current hosted Pages version; do not repeat stale claims that main/live code never changed.
+- Isolated standalone preview web-v2.10.0-rc.1 was published from 550105ba95f4c937f7e679e44ae24dc0d272c9d1.
+- Preview workflow 48570847570 passed. RC1 uses separate storage/backup identity and no service worker; it is not a hosted iPhone PWA update.
+- Companion Android candidate is implemented but publication remains blocked by unresolved signing identity. Read private WorkoutLog/HANDOFF.md for details; do not publish private diagnostics here.
 
-## Verification
-Production regression tests run unchanged first: activity/editor/hybrid models, logic/progression and both Chromium flows.
-The build generates copies of the browser harnesses directed at the actual standalone file:// distributable.
-These test draft reload, checked-only saves, quota failure/retry, preview backup restore, one-writer protection,
-offline reload, hybrid settings/start/readiness/ruck adjustment, unchanged production-key sentinel and preview backup ID.
-No passing claim without observing the corresponding completed workflow. No new npm/application dependencies.
+## Implemented and remaining
 
-## Remaining
-All prior phase-3 limits remain: no automatic conditioning prescription, stopwatch/GPS, event-specific taper,
-nutrition, certified DEKA judging or form checker. Event date is countdown only. Legacy timed analytics remain.
-Next product work after test-release validation: actual follow-along conditioning sessions in both apps.
+Typed manual activities, checked-only partial results, persistent drafts/history, storage-failure recovery,
+versioned full backups, and separate opt-in physique-first hybrid planning are implemented on this branch.
+Hybrid includes independent periodization, date-expiring readiness, gear filtering, overlap reasons, and guarded progression.
+Existing global routines/settings/lifting analytics are not repurposed.
+Still absent: automatic conditioning prescription, stopwatch/GPS, race-specific blocks/taper, nutrition,
+certified judging, form checker, and legacy-unit review. Event date is countdown only; legacy timer analytics are unchanged.
 
-## Preserve
-Every feature in both apps. Pounds; checked work only; excluded warm-ups; no invented starting weights.
-Explicit migrations and backup compatibility; keep existing routines/history/global programming unchanged.
-No clear-storage/uninstall/destructive fixes; no accounts/server or unapproved dependencies.
-GitHub-first while owner is at work. Device tests are separate pending work, not a block on suitable code tests.
-Update this handoff and push changes. Main merge and public deployment require separate approval.
+## Tests and continuation
+
+HANDOFF.md contains the recorded test ledger, exact commands, public preview link, code map, and ordered next steps.
+Physical iPhone/Safari checks and reconciled-main validation remain pending. A docs-only change is not a new passing test.
+Next: reconcile main/conflicts, rerun policy/browser/storage checks, then complete approved release validation.
+Next product work: follow-along conditioning and resumable timing in both apps, then event preparation/tapering.
+No merge/deployment or preview overwrite without separate approval and validation.
+
+## Standing rules
+
+Every feature in both apps. Pounds; no guessed first loads without a complete profile; checked work only; warm-ups excluded.
+Keep distinct measurements, explicit migrations, backup compatibility, existing targets and history.
+Never clear storage or uninstall as a repair. No new accounts/server/dependencies without approval.
+GitHub is source of truth. Work GitHub-first; do not block suitable code/tests on home-PC/USB/device access.
+Keep secrets, personal records/photos, and private signing diagnostics out of this public repository.
+Update both handoffs and version/cache when shipped scripts change. Separate implementation/test/publication/deployment/device status.
