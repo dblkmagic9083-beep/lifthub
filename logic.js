@@ -297,6 +297,14 @@
    * Compound lifts first, then accessories, for the freshest muscles, with your gear, inside the time budget.
    * With a split day: only that day's muscles, its big-lift slots filled first, every muscle of the day covered.
    */
+  /** Lower rank = earlier in the session (same rule as TrainingEngine.sessionRank on Android). */
+  function sessionRank(e) {
+    if (e.pattern === 'olympic' || e.pattern === 'thruster' || e.pattern === 'burpee') return 0;
+    if (e.compound) return 1;
+    if (e.muscle === 'Core') return 3;
+    return 2;
+  }
+
   function generate(all, records, goal, minutes, a, now, seed, swapOuts, lifter, sday, dayIndex) {
     swapOuts = swapOuts || {};
     var rec = recovery(records, now), done = {};
@@ -361,9 +369,13 @@
       if (!e2) break;
       chosen.push(e2); mins += minutesFor(goal, e2.compound); take(e2); cand.splice(cand.indexOf(e2), 1);
     }
+    // Order by demand: explosive first (fresh CNS), then compounds, isolation, core last. Ties keep slot order.
+    var ordered = chosen.map(function (e, i) { return { e: e, i: i }; }).sort(function (x, y) {
+      return sessionRank(x.e) - sessionRank(y.e) || x.i - y.i;
+    }).map(function (x) { return x.e; });
     return {
       goal: goal, minutes: Math.round(mins), dayName: sday ? sday.name : null, splitDay: sday ? dayIndex : -1, locked: false,
-      items: chosen.map(function (e) { return planned(e, records.filter(function (r) { return r.exerciseId === e.id; }), goal, a, now, lifter); })
+      items: ordered.map(function (e) { return planned(e, records.filter(function (r) { return r.exerciseId === e.id; }), goal, a, now, lifter); })
     };
   }
 
@@ -878,7 +890,7 @@
     epley: epley, personalRecords: personalRecords, levelFrom: levelFrom, xpForLevel: xpForLevel, rankFor: rankFor,
     hero: hero, heroReport: heroReport, bestStreak: bestStreak, setsQuestWeeks: setsQuestWeeks, OVER_9000: OVER_9000, setsQuestProgress: setsQuestProgress, SETS_QUEST: SETS_QUEST, strengthScore: strengthScore, partOf: partOf, STAGES: STAGES, PARTS: PARTS,
     volume: volume, effortLabel: effortLabel, nextEffort: nextEffort,
-    SPLITS: SPLITS, splitDay: splitDay, routineName: routineName, fromExercises: fromExercises,
+    sessionRank: sessionRank, SPLITS: SPLITS, splitDay: splitDay, routineName: routineName, fromExercises: fromExercises,
     TIMER: TIMER, phases: phases, totalSeconds: totalSeconds, phaseAt: phaseAt, timerSummary: timerSummary,
     timedSuitable: timedSuitable, timedPick: timedPick, timerKey: timerKey, timerBests: timerBests,
     METRICS: METRICS, RANGES: RANGES, metricsFor: metricsFor, series: series,
