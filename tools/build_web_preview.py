@@ -92,7 +92,10 @@ def main():
         checks = "  assert.equal(await evaluate('localStorage.getItem(\"lifthub.v1\")'), 'production-sentinel');\n"
         checks += "  assert.equal(await evaluate('JSON.parse(LH_ACTIVITY_SESSION.backup(window.__LH.state())).app'), 'lifthub-web-preview');\n"
         checks += "  console.log('PASS: preview cannot write the production key and exports preview-only backups');\n"
-        test = replace_once(test, '  assert.equal(failures.length, 0, JSON.stringify(failures));', checks + '  assert.equal(failures.length, 0, JSON.stringify(failures));')
+        pattern = r'assert\.equal\(failures\.length,\s*0,\s*JSON\.stringify\(failures\)\);'
+        if len(re.findall(pattern, test)) != 1:
+            raise ValueError('Browser exception assertion changed: ' + kind)
+        test = re.sub(pattern, lambda m: '\n' + checks + m.group(0), test, count=1)
         (OUT / ('test-preview-' + kind + '.cjs')).write_text(test)
     print('Built standalone preview, isolated storage/backups, checksum manifest and distributable browser tests')
 
