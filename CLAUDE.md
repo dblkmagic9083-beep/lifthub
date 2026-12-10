@@ -1,40 +1,32 @@
-# Lift Hub: read HANDOFF.md first
+# Lift Hub: reconciliation checkpoint
 
-Current continuation handoff: [HANDOFF.md](HANDOFF.md), snapshot December 10, 2026.
-Read on `feat/hybrid-activity-foundation`. Prior CLAUDE is preserved verbatim in
-`docs/history/CLAUDE-before-2026-12-10-5a805af2.md`; phase-3 detail is in `docs/history/CLAUDE-phase3.md`.
+Read HANDOFF.md and docs/WEB_RECONCILIATION.md before continuing.
+Branch: feat/hybrid-activity-foundation. PR #11 stays draft; no production merge or deployment is authorized by this maintenance step.
 
-## Current boundary
+## December 10, 2026 change
+Reviewed main 0c22e99b3c5df114218d69ffe9103df1945bd556 is included as a merge parent.
+Preserve its exercise-order fix and regression test exactly. The conflicting app version keeps the feature's 2.10 label, not main's 2.9.
+Offline cache is bumped to lifthub-2.10.1. All hybrid/activity runtime files remain cached.
+No workout/routine migration policy or training prescription changed in this reconciliation.
+The existing Android implementation/signing blocker is separate; no Android files are changed here.
 
-- Candidate web 2.10; cache lifthub-2.10.0; PR #11 is draft/unmerged and currently reports a merge conflict.
-- Main advanced independently to 0c22e99b3c5df114218d69ffe9103df1945bd556 at this snapshot. Preserve its newer exercise-order changes when reconciling.
-- The hybrid candidate is not merged. This handoff did not verify the current hosted Pages version; do not repeat stale claims that main/live code never changed.
-- Isolated standalone preview web-v2.10.0-rc.1 was published from 550105ba95f4c937f7e679e44ae24dc0d272c9d1.
-- Preview workflow 48570847570 passed. RC1 uses separate storage/backup identity and no service worker; it is not a hosted iPhone PWA update.
-- Companion Android candidate is implemented but publication remains blocked by unresolved signing identity. Read private WorkoutLog/HANDOFF.md for details; do not publish private diagnostics here.
+## Checks
+CI now runs existing suites plus test/reconciliation.test.js and test/legacy-upgrade-browser.cjs.
+The new synthetic populated-state fixture covers saved lifting, unfinished sets, fixed routines, settings,
+legacy/new backup import and export, warmup exclusion, corrupt-state protection and offline reload.
+Read actual completed CI outcomes before claiming these checks passed. No physical Safari/iPhone tests were performed.
+This is a candidate-state migration test, not a claim of testing every live service-worker update path.
 
-## Implemented and remaining
+## Boundary
+No new release, preview overwrite, main merge, or GitHub Pages deployment in this step.
+Previously published web-v2.10.0-rc.1 remains the older isolated desktop preview.
+Candidate feature scope and limitations are retained in docs/history/CLAUDE-phase3.md and the archived prior handoff.
+No automatic conditioning prescription, stopwatch/GPS, event-specific blocks/taper, nutrition or form checker was added.
 
-Typed manual activities, checked-only partial results, persistent drafts/history, storage-failure recovery,
-versioned full backups, and separate opt-in physique-first hybrid planning are implemented on this branch.
-Hybrid includes independent periodization, date-expiring readiness, gear filtering, overlap reasons, and guarded progression.
-Existing global routines/settings/lifting analytics are not repurposed.
-Still absent: automatic conditioning prescription, stopwatch/GPS, race-specific blocks/taper, nutrition,
-certified judging, form checker, and legacy-unit review. Event date is countdown only; legacy timer analytics are unchanged.
-
-## Tests and continuation
-
-HANDOFF.md contains the recorded test ledger, exact commands, public preview link, code map, and ordered next steps.
-Physical iPhone/Safari checks and reconciled-main validation remain pending. A docs-only change is not a new passing test.
-Next: reconcile main/conflicts, rerun policy/browser/storage checks, then complete approved release validation.
-Next product work: follow-along conditioning and resumable timing in both apps, then event preparation/tapering.
-No merge/deployment or preview overwrite without separate approval and validation.
-
-## Standing rules
-
-Every feature in both apps. Pounds; no guessed first loads without a complete profile; checked work only; warm-ups excluded.
-Keep distinct measurements, explicit migrations, backup compatibility, existing targets and history.
-Never clear storage or uninstall as a repair. No new accounts/server/dependencies without approval.
-GitHub is source of truth. Work GitHub-first; do not block suitable code/tests on home-PC/USB/device access.
-Keep secrets, personal records/photos, and private signing diagnostics out of this public repository.
-Update both handoffs and version/cache when shipped scripts change. Separate implementation/test/publication/deployment/device status.
+## Rules
+Every new product feature in both apps. Pounds, checked work only, exclude warmups, no invented starting loads.
+Preserve existing history/routine targets, explicit migrations and backward-compatible imports.
+Never clear storage or uninstall to fix an update. No new application dependencies, accounts or server.
+Keep personal records, photos, keys and private Android diagnostics out of this public repository.
+GitHub-first development; physical device checks are separate pending work, not a reason to block code/tests.
+Update the handoff after reading the new CI outcome. Historical handoffs are preserved under docs/history/.
