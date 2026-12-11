@@ -1,0 +1,25 @@
+name: Fix verified web update promise
+on:
+  push:
+    branches: [feat/hybrid-activity-foundation]
+    paths: [.github/workflows/fix-web-update-promise.yml]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const branch='feat/hybrid-activity-foundation';
+            const {data:ref}=await github.rest.git.getRef({...context.repo,ref:'heads/'+branch});
+            if(ref.object.sha!==context.sha) throw new Error('Branch moved; review before patching');
+            const {data:file}=await github.rest.repos.getContent({...context.repo,path:'app.js',ref:context.sha});
+            const before=Buffer.from(file.content,'base64').toString('utf8');
+            const from="navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () { });";
+            const to="navigator.serviceWorker.register('sw.js').then(function (r) { return r.update(); }).catch(function () { });";
+            if(before.split(from).length!==2) throw new Error('Expected single reviewed update promise');
+            const {data:result}=await github.rest.repos.createOrUpdateFileContents({...context.repo,path:'app.js',branch,sha:file.sha,message:'Handle service-worker update errors in the existing promise chain',content:Buffer.from(before.replace(from,to)).toString('base64')});
+            await github.rest.issues.createComment({...context.repo,issue_number:11,body:'Fixed the verified offline/503 unhandled promise in app.js at '+result.commit.sha+'. Only added return before r.update() so the existing catch handles update failures. Fresh complete checks are required before publication. No production change.'});

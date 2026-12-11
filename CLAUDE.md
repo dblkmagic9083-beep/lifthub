@@ -1,37 +1,34 @@
-# Lift Hub web: development notes
+# Lift Hub: verified website reconciliation
 
-## Status (2026-12-07)
+Read HANDOFF.md and docs/WEB_RECONCILIATION.md before continuing.
+Branch feat/hybrid-activity-foundation. PR #11 remains draft/unmerged; GitHub now reports it mergeable.
+No main deployment or preview replacement was performed. Current work is website maintenance, not an Android release.
 
-Main: **web 2.8** (Settings shows "Lift Hub web 2.8", service-worker cache `lifthub-2.8.0`).
-- 2.2.1: plain routines follow the 5-week block; fixed programs (templates) run as written.
-- 2.3: Hero tab (port of Android CharacterEngine: XP with PR/workout/streak bonuses, weekly streak, quests, achievements,
-  attributes, body parts, Military/Fantasy ranks, body weight log). 2.4: XP report sheet after saving a workout, weekly
-  "6 muscles to 10+ hard sets" quest (matches Android v0.17.0).
-- 2.5: smart progression (`progression.js`, see SMART_PROGRESSION.md); Android companion is in WorkoutLog v0.17.0.
-- 2.6: evolving hero avatar (`avatar.js`, SVG port of Android `HeroAvatar` in HeroScreen.kt): 6 stages of gear, body grows per body-part level, shirt = class color. Shown on the Hero card, in the header, and in the XP report on a new stage.
-- 2.7: 46 tiered achievements (`achievementsFor` in logic.js), same list and rules as Android v0.18.0; "IT'S OVER 9,000!!!" unlocks above 9,000 lb in one workout. Hero card shows unlocked + next 6, "Show all".
-- 2.8: fantasy outfit set when rank names = Fantasy (`hero.fantasy`; avatar.js: linen tunic, leather + coif, chainmail + steel helm, cape + sword, gold), same as Android v0.19.0. App reloads once when a new service worker takes over, so updates show without a second refresh.
-The main project handoff is HANDOFF.md in the WorkoutLog repo. New features go to Android first, then here.
-Browser/device verification on an iPhone is still pending.
+## December 10, 2026 result
+Commit 881eb66bbd73939f009fd5d31086d1cf2e84369d integrates reviewed main 0c22e99b3c5df114218d69ffe9103df1945bd556.
+Main's exercise-order logic and regression test are retained byte-for-byte. Candidate visible label stays 2.10;
+offline cache is lifthub-2.10.1 and includes every hybrid/activity runtime file.
+No workout/routine migration policy or training prescription changed in the reconciliation.
+GitHub Actions run 48633661797 succeeded, including model/progression suites and all three Chromium flows.
+The subsequent result-recording change is documentation only. Read newer CI outcomes before claiming later code passed.
 
-## Structure
+## Added coverage
+Ten reconciliation checks plus test/legacy-upgrade-browser.cjs exercise synthetic populated legacy state,
+saved history, unfinished lifting, fixed routines/settings, checked-only save, warmup exclusion,
+old/new backup controls, incompatible backup rejection, offline modules and corrupt-state protection.
+The browser runner reuses activity-browser.cjs through exact checked anchors; review it if that harness changes.
+This is candidate-state migration testing, not physical Safari/iPhone or every live service-worker update path.
 
-Plain HTML/JavaScript with local browser storage and a service worker. No new packages, services or accounts.
-index.html loads logic.js, then progression.js, then app.js. progression.js explicitly adapts all public planner entry points.
-Keep the corresponding Android policy and the web policy in agreement.
-
-## Commands
-
-- node test/logic.test.js
-- node test/progression.test.js
-- node --check progression.js
-
-The --pure flag on progression.test.js runs policy tests only; it is not a substitute for the full command.
+## Scope / boundary
+Previously published web-v2.10.0-rc.1 remains the older isolated desktop preview.
+Candidate scope and limitations remain in docs/history/CLAUDE-phase3.md and the archived prior handoff.
+No automatic conditioning prescription, stopwatch/GPS, event blocks/taper, nutrition or form checker added.
+Android signing remains separate. No Android files, app install, personal data or signing material changed.
+Production merge/deployment still requires release approval; physical iPhone/Safari checks remain pending.
 
 ## Rules
-
-Weights in pounds. No first-weight guessing without a lifter profile. Only checked working sets count; warm-ups stay excluded.
-Preserve stored history, routine targets and backup compatibility. Never clear browser storage to fix an update.
-Bump service-worker cache when changing shipped scripts and include every new runtime file.
-Default 5/10 lb steps are not a verified gym inventory. The 10% automatic-increase cap is a software policy, not a medical guarantee.
-User-configurable inventory/steps, readiness, plateaus and adaptive deloads are not implemented by this change.
+Every new product feature in both apps. Pounds, checked work only, exclude warmups, no invented starting loads.
+Preserve history/routine targets, explicit migrations and backward-compatible imports.
+Never clear storage or uninstall to fix an update. No new application dependencies, accounts or server.
+Keep personal records/photos/keys and private Android diagnostics out of this public repository.
+Work GitHub-first; device checks are separate pending work. Maintain handoffs and distinguish tests from deployment.

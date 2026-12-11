@@ -1,0 +1,59 @@
+name: Hybrid activity checks
+on:
+  pull_request:
+  push:
+    branches: [feat/hybrid-activity-foundation]
+permissions:
+  contents: read
+concurrency:
+  group: activities-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          mkdir -p "$RUNNER_TEMP/lifthub-checks"
+          for file in activities.js activity-storage.js activity-editor.js activity-session.js activity-ui.js hybrid.js hybrid-templates.js hybrid-training.js hybrid-ui.js app.js sw.js test/reconciliation.test.js test/legacy-fixture.cjs test/legacy-upgrade-browser.cjs; do node --check "$file"; done
+      - name: Activity, hybrid and legacy migration checks
+        run: |
+          set -o pipefail
+          node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js | tee "$RUNNER_TEMP/lifthub-checks/models.txt"
+      - name: Existing lifting logic and progression checks
+        run: |
+          set -o pipefail
+          node test/logic.test.js | tee "$RUNNER_TEMP/lifthub-checks/logic.txt"
+          node test/progression.test.js | tee "$RUNNER_TEMP/lifthub-checks/progression.txt"
+      - name: Actual browser activity, hybrid and populated legacy flows
+        run: |
+          set -o pipefail
+          node test/activity-browser.cjs 2>&1 | tee "$RUNNER_TEMP/lifthub-checks/activity-browser.txt"
+          node test/hybrid-browser.cjs 2>&1 | tee "$RUNNER_TEMP/lifthub-checks/hybrid-browser.txt"
+          node test/legacy-upgrade-browser.cjs 2>&1 | tee "$RUNNER_TEMP/lifthub-checks/legacy-browser.txt"
+      - name: Preserve check summaries
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'lifthub-checks'
+          for p in sorted(root.glob('*.txt')):
+              lines = p.read_text(errors='replace').splitlines()
+              text = '\n'.join(lines[-18:])
+              escaped = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::notice title={p.name}::{escaped}')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-reconciliation-checks-${{ github.run_id }}
+          path: ${{ runner.temp }}/lifthub-checks/
+          if-no-files-found: warn
