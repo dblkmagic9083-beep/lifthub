@@ -1,0 +1,75 @@
+name: Safety reliability candidate
+on:
+  push:
+    branches: [fix/reliable-saves-safety]
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: safety-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/fix/reliable-saves-safety'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply exact-anchor patch and validate candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p safety-evidence
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tools/apply_safety_patch.py');s=p.read_text()
+          s=s.replace("'    Safety.validate(state);\\n    const next = Store.migrateState(state);',2)","'    Safety.validate(state);\\n    const next = Store.migrateState(state);',1)")
+          s=s.replace("end=app.find('\\n  function ',start+4)","end=app.index('\\n  // ---------- events ----------',start) if name=='importBackup' else app.find('\\n  function ',start+4)")
+          s=s.replace("if(p.readiness==='PAIN')next=root.LH_SAFETY.update(next,{hold:true})", "if(p.readiness==='PAIN'||root.LH_SAFETY.held(s))next=root.LH_SAFETY.update(next,{hold:true})")
+          p.write_text(s)
+          PY
+          python3 tools/apply_safety_patch.py 2>&1 | tee safety-evidence/patch.txt
+          {
+            for f in *.js test/safety*.js test/safety*.cjs; do node --check "$f"; done
+            node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js
+            node test/logic.test.js
+            node test/progression.test.js
+            node test/activity-browser.cjs
+            node test/hybrid-browser.cjs
+            node test/legacy-upgrade-browser.cjs
+            node test/service-worker-upgrade-browser.cjs
+            node test/safety-browser.cjs
+          } 2>&1 | tee safety-evidence/tests.txt
+      - name: Commit only verified generated files to this candidate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add safety.js activity-session.js hybrid-ui.js app.js index.html sw.js test tools/apply_safety_patch.py docs/SAFETY_IMPLEMENTATION.md CLAUDE.md HANDOFF.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Apply and verify safety/reliability candidate; no deployment'
+            git push origin HEAD:refs/heads/fix/reliable-saves-safety
+          fi
+          git rev-parse HEAD | tee safety-evidence/verified-commit.txt
+      - name: Record actual outcome
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs');
+            const read=p=>fs.existsSync(p)?fs.readFileSync(p,'utf8'):'';
+            const body='## Safety candidate run\nRun: '+context.serverUrl+'/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'\nVerified commit (blank means changes were not committed): '+read('safety-evidence/verified-commit.txt')+'\nNo production deployment.\n```text\n'+(read('safety-evidence/patch.txt')+'\n'+read('safety-evidence/tests.txt')).slice(-22000)+'\n```';
+            await github.rest.issues.createComment({...context.repo,issue_number:13,body});
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safety-candidate-${{ github.run_id }}
+          path: safety-evidence/
+          if-no-files-found: warn
