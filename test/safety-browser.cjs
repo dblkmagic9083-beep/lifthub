@@ -32,6 +32,17 @@ const checks=String.raw`
   assert.equal((await snapshot()).workouts.length,3);
   await reload();assert.equal((await snapshot()).workouts.length,3);
   console.log('PASS: failed timer save keeps results; retry writes exactly one workout and survives reload');
+  await click('[data-tab="settings"]');
+  const restoreText=await evaluate('LH_ACTIVITY_SESSION.backup(window.__LH.state())');
+  const restoreBefore=await snapshot();
+  await evaluate('window.__originalAvatar=LH_AVATAR.svg;LH_AVATAR.svg=function(){throw new Error("Synthetic render failure")};');
+  await evaluate('(()=>{const dt=new DataTransfer();dt.items.add(new File(['+JSON.stringify(restoreText)+'],"backup.json",{type:"application/json"}));const e=document.querySelector("#importFile");e.files=dt.files;e.dispatchEvent(new Event("change",{bubbles:true}));})()');
+  await until(()=>evaluate('document.querySelector("#saveFailure")?.textContent.includes("DATA RESTORED")'),'honest post-restore failure');
+  assert.deepEqual((await snapshot()).workouts,restoreBefore.workouts);
+  assert.equal(await evaluate('document.querySelector("#saveFailure").textContent.startsWith("NOT SAVED")'),false);
+  assert.equal(await evaluate('!!document.querySelector("#retryLastSave")'),false);
+  await evaluate('LH_AVATAR.svg=window.__originalAvatar;window.__LH.render();');
+  console.log('PASS: a saved restore is never mislabeled as not saved when screen refresh fails');
   await click('[data-tab="settings"]');assert.equal(await evaluate('document.querySelector("#safetyCard").textContent.includes("OFF, choose your load")'),true);
   await click('[data-a="safetyHold"]');await click('[data-tab="today"]');await click('[data-a="gen"]');
   assert.equal(await evaluate('window.__LH.state().plan'),null);
@@ -42,6 +53,10 @@ const checks=String.raw`
   await reload();assert.equal(await evaluate('LH_SAFETY.held(window.__LH.state())'),true);
   console.log('PASS: safety hold persists after reload and stops generated, hybrid and timed starts');
   await click('[data-a="empty"]');assert.equal(await evaluate('!!window.__LH.state().active'),true);
+  await click('[data-a="addEx"]');await click('[data-a="doAdd"]');
+  const manual=(await snapshot()).active.items[0];
+  assert.equal(manual.sets[0].w,null);assert.equal(manual.sets[0].r,null);
+  assert.equal(await evaluate('LH_SAFETY.held(window.__LH.state())'),true);
   console.log('PASS: a hold still permits manual recording, without clearing the hold');
   assert.equal(failures.length,0,JSON.stringify(failures));
   console.log('PASS: no uncaught errors in the safety/retry browser flow');

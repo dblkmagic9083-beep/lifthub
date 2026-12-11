@@ -57,3 +57,7 @@ test('unreported effort is not changed by a round trip',()=>{
 test('unknown extension fields are retained rather than removed',()=>{
  const s=fixture();s.futureMetadata={keep:'yes'};assert.deepEqual(Session.restore(Session.backup(s)).futureMetadata,s.futureMetadata);
 });
+
+test('rejects references absent from the exercise library',()=>{const s=fixture();s.workouts[0].items[0].exId=987654321;assert.throws(()=>Session.restore(Session.backup(s)));});
+test('rejects null required settings objects before replacing data',()=>{for(const key of ['gear','lifter']){const s=fixture();s.settings[key]=null;assert.throws(()=>Session.backup(s));}});
+test('rejects unrenderable empty planned-set lists',()=>{const s=fixture();s.plan={items:[{exId:Seed.exercises[0].id,sets:[]}]};assert.throws(()=>Session.backup(s));});

@@ -100,7 +100,7 @@
   }
   function dateStr(ms) { return new Date(ms).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); }
   function avail() { return { gear: S.settings.gear, dbMax: S.settings.dbMax, kbMax: S.settings.kbMax }; }
-  function lifter() { return Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter) ? S.settings.lifter : null; }
+  function lifter() { return !Safety.held(S) && Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter) ? S.settings.lifter : null; }
 
   /** Every saved working set as a flat record, oldest first (what the engine reads). */
   function records() {
@@ -308,7 +308,7 @@
 
   function addExercise(exId) {
     var recs = records().filter(function (r) { return r.exerciseId === exId; });
-    var p = LH.planned(BY[exId], recs, S.settings.goal, avail(), Date.now(), lifter());
+    var p = Safety.held(S) ? { sets: [{w:null,r:null}], rest:60, note:'Manual record only. Safety hold remains active.' } : LH.planned(BY[exId], recs, S.settings.goal, avail(), Date.now(), lifter());
     S.active.items.push({ exId: exId, rest: p.rest, note: p.note, sets: newSets(p) });
     if (!save()) return;
   }
@@ -898,12 +898,12 @@
     retrySave = null; saveError = '';
     var el = document.getElementById('saveFailure'); if (el) el.remove();
   }
-  function saveFailure(error, retry) {
+  function saveFailure(error, retry, committed) {
     saveError = error.message || String(error); retrySave = retry;
     var el = document.getElementById('saveFailure');
     if (!el) { el = document.createElement('section'); el.id = 'saveFailure'; el.className = 'card'; el.setAttribute('role','alert'); document.getElementById('view').before(el); }
     el.replaceChildren();
-    var text = document.createElement('p'); text.textContent = 'NOT SAVED: ' + saveError + ' Keep this window open. Your entries have not been discarded.'; el.appendChild(text);
+    var text = document.createElement('p'); text.textContent = (committed ? 'DATA RESTORED; SCREEN ERROR: ' : 'NOT SAVED: ') + saveError + (committed ? ' Do not import again; reload without clearing storage.' : ' Keep this window open. Your entries have not been discarded.'); el.appendChild(text);
     if (retry) { var b = document.createElement('button'); b.textContent = 'Retry last save'; b.id = 'retryLastSave'; b.onclick = function () { var run = retrySave; if (run) run(); }; el.appendChild(b); }
     var out = document.createElement('button'); out.textContent = 'Export recovery'; out.id = 'exportRecovery'; out.onclick = function () {
       var payload = { app:'lifthub-recovery', version:1, data:window.LH_ACTIVITY_UI.snapshot(S), legacyTimer:timer, routineDraft:rd };
@@ -1003,13 +1003,11 @@
         persistState(d); committed = true; load(); window.LH_ACTIVITY_UI.reset(); restEnd = 0;
         toast('Restored ' + S.workouts.length + ' workouts and ' + S.activityLog.sessions.length + ' activities'); render();
       } catch (e) {
-        saveFailure(new Error((committed ? 'Data was restored, but the screen could not refresh. Reload without clearing storage. ' : 'Restore refused; stored records were not replaced. ') + e.message), null);
+        saveFailure(new Error((committed ? 'Data was restored, but the screen could not refresh. Reload without clearing storage. ' : 'Restore refused; stored records were not replaced. ') + e.message), null, committed);
       }
     };
     r.readAsText(file);
   }
-
-  // ---------- events ----------
 
   // ---------- events ----------
   document.addEventListener('click', function (ev) {
@@ -1020,7 +1018,7 @@
     var it = S.active && !isNaN(i) ? S.active.items[i] : null;
     switch (a) {
       case 'safetyHold':
-        S=Safety.update(S,{hold:true});S.plan=null;if(save())render();else render();break;
+        S=Safety.update(S,{hold:true});S.plan=null;save();render();break;
       case 'safetyClear':
         if (!confirm('Clearing this hold is your decision, not medical clearance. Do not clear it to train through concerning pain. Continue?')) break;
         var cleared=Safety.update(S,{hold:false});
@@ -1235,12 +1233,12 @@
         var line = LH.plateLine(BY[S.active.items[+el.dataset.i].exId], s.w, S.settings.bar);
         if (pe) { pe.textContent = line || ''; pe.hidden = !line; }
       }
-      if (!save()) return; return;
+      save(); return;
     }
-    if (el.dataset.in === 'minutes') { S.settings.minutes = +el.value; el.previousElementSibling.querySelector('b').textContent = el.value; if (!save()) return; return; }
+    if (el.dataset.in === 'minutes') { S.settings.minutes = +el.value; el.previousElementSibling.querySelector('b').textContent = el.value; save(); return; }
     if (el.id === 'rName' && rd) { rd.name = el.value; return; }
     if (el.dataset.in === 'name') { S.settings.name = el.value.slice(0, 30); if (!save()) return; header(); return; }
-    if (el.dataset.in === 'dbMax' || el.dataset.in === 'kbMax') { S.settings[el.dataset.in] = Math.max(0, num(el.value) || 0); S.plan = null; if (!save()) return; return; }
+    if (el.dataset.in === 'dbMax' || el.dataset.in === 'kbMax') { S.settings[el.dataset.in] = Math.max(0, num(el.value) || 0); S.plan = null; save(); return; }
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target;
@@ -1248,7 +1246,7 @@
     if (el.dataset.gear) {
       var g = S.settings.gear, k = el.dataset.gear;
       if (el.checked && g.indexOf(k) < 0) g.push(k); else if (!el.checked) S.settings.gear = g.filter(function (x) { return x !== k; });
-      S.plan = null; if (!save()) return; return;
+      S.plan = null; save(); return;
     }
     if (el.id === 'importFile' && el.files[0]) importBackup(el.files[0]);
     if (el.dataset.in === 'progEx') { prog.ex = +el.value; prog.metric = null; render(); return; }

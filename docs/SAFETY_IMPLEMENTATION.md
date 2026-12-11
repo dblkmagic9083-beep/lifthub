@@ -9,3 +9,6 @@ Implements the first three audit priorities, not the later conditioning/UI redes
 
 Verification: see the actual branch workflow result and test logs. Physical phones, release publication and deployment are not established by code generation.
 Deferred: per-movement restrictions, old timer measurement redesign, activity-purpose/intensity classification, curated demonstrations, new race blocks and full UI redesign. Legacy guessed RPE values are not silently rewritten. Timer recovery exports preserve raw input but are not an automatic timer restore facility.
+
+## Final review
+A successful restore followed by a rendering error is labeled as restored, never NOT SAVED; no duplicate-import retry is offered. Manual activity entry during a hold does not generate new load/repetition prescriptions. Additional tests cover missing exercise references, null required settings and unrenderable empty planned sets. Fresh checks are required for these changes.
