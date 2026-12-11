@@ -1,0 +1,122 @@
+name: Publish approved Lift Hub website
+on:
+  push:
+    branches: [feat/hybrid-activity-foundation]
+    paths: [.github/workflows/publish-approved-web.yml]
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+  actions: read
+  checks: read
+concurrency:
+  group: lifthub-approved-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: contains(github.event.head_commit.message, '[publish-approved-web]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact tested source and merge through normal PR protections
+        id: merge
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs'); fs.mkdirSync('release-evidence',{recursive:true});
+            const tested='c089b3a2a6e6939850573ff43d8507840f665cc1';
+            const base='0c22e99b3c5df114218d69ffe9103df1945bd556';
+            const {data:run}=await github.rest.actions.getWorkflowRun({...context.repo,run_id:48802941992});
+            if(run.conclusion!=='success'||run.head_sha!==tested) throw new Error('Exact-source upgrade checks did not pass');
+            await exec.exec('git',['diff','--exit-code',tested,'HEAD','--','*.js','*.css','*.html','*.cjs','manifest.webmanifest','icons','test','tools']);
+            const {data:site}=await github.rest.repos.getPages(context.repo);
+            if(site.build_type!=='legacy'||site.source?.branch!=='main'||site.source?.path!=='/') throw new Error('Unexpected Pages publishing source; no configuration will be changed');
+            if(site.html_url!=='https://dblkmagic9083-beep.github.io/lifthub/') throw new Error('Unexpected public site');
+            const {data:pr}=await github.rest.pulls.get({...context.repo,pull_number:11});
+            const {data:main}=await github.rest.git.getRef({...context.repo,ref:'heads/main'});
+            if(pr.state!=='open'||pr.head.sha!==context.sha||main.object.sha!==base||pr.base.ref!=='main') throw new Error('Branch/PR changed since approval; review required');
+            const body='## Approved website release\n\nTyped activities, durable drafts, DEKA reference, independent hybrid planner and current exercise-order fixes. User approved website deployment on December 11, 2026; Android is unchanged.\n\n## Validation\nFull model/progression/browser suites and real old-to-new service-worker upgrade passed at '+tested+' in run 48802941992. Application/test sources in this release match that checked source. Existing records and routines are preserved in synthetic upgrade tests.\n\n## Update behavior\nUpdates wait for old windows to close; cache cleanup is limited to Lift Hub; offline update-network errors are handled. Physical iPhone/Safari checks remain unverified.\n\n## Limits\nNo automatic EMOM prescription, GPS/stopwatch, race-specific taper or Android release. Previous RC1 assets are not overwritten. The final deployment result is recorded below after checking actual public files and browser behavior.';
+            await github.rest.pulls.update({...context.repo,pull_number:11,title:'Lift Hub 2.10: approved hybrid website release',body});
+            if(pr.draft) await github.graphql('mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{id}}}',{id:pr.node_id});
+            let green=false;
+            for(let attempt=0;attempt<36;attempt++) {
+              const {data:checks}=await github.rest.checks.listForRef({...context.repo,ref:context.sha,per_page:100});
+              const runs=checks.check_runs.filter(c=>c.name==='upgrade');
+              if(runs.some(c=>c.conclusion==='failure')) throw new Error('Current-head upgrade check failed');
+              if(runs.some(c=>c.conclusion==='success')) { green=true; break; }
+              await new Promise(r=>setTimeout(r,5000));
+            }
+            if(!green) throw new Error('Current-head upgrade check has not passed');
+            const {data:freshMain}=await github.rest.git.getRef({...context.repo,ref:'heads/main'});
+            if(freshMain.object.sha!==base) throw new Error('Main advanced; refusing stale release');
+            const {data:merged}=await github.rest.pulls.merge({...context.repo,pull_number:11,sha:context.sha,merge_method:'merge',commit_title:'Release Lift Hub 2.10 hybrid planner and typed activities'});
+            if(!merged.merged) throw new Error('GitHub did not merge the approved PR');
+            const report={sourceCommit:context.sha,mergeCommit:merged.sha,testedCommit:tested,upgradeCheckRun:run.html_url,site:site.html_url,physicalIPhoneSafari:'NOT_TESTED',androidChanged:false};
+            fs.writeFileSync('release-evidence/deployment.json',JSON.stringify(report,null,2)+'\n');
+            core.setOutput('merge_sha',merged.sha);
+            await github.rest.repos.requestPagesBuild(context.repo);
+      - name: Verify the public runtime matches this exact source
+        env:
+          MERGE_SHA: ${{ steps.merge.outputs.merge_sha }}
+        run: |
+          node - <<'NODE'
+          const fs=require('fs'),vm=require('vm'),crypto=require('crypto');
+          const context={self:{addEventListener(){}}}; vm.runInNewContext(fs.readFileSync('sw.js','utf8'),context);
+          const files=[...new Set(context.FILES.filter(f=>f!=='./').concat(['sw.js']))];
+          const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const base='https://dblkmagic9083-beep.github.io/lifthub/';
+          (async()=>{
+            let verified=[],last='';
+            for(let attempt=0;attempt<60;attempt++) {
+              try {
+                verified=[];
+                for(const file of files) {
+                  const url=new URL(file,base);url.searchParams.set('release',process.env.MERGE_SHA);
+                  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+                  if(!r.ok) throw new Error(file+': HTTP '+r.status);
+                  const expected=digest(fs.readFileSync(file)),actual=digest(Buffer.from(await r.arrayBuffer()));
+                  if(actual!==expected) throw new Error(file+': public version not updated yet');
+                  verified.push({file,sha256:actual});
+                }
+                const p='release-evidence/deployment.json',report=JSON.parse(fs.readFileSync(p,'utf8'));
+                report.publicFilesVerified=verified;report.publicVerifiedAt=new Date().toISOString();
+                fs.writeFileSync(p,JSON.stringify(report,null,2)+'\n');
+                console.log('PASS: '+verified.length+' public runtime files match the approved source');return;
+              } catch(e) {last=e.message;console.log('Public verification: '+last);await new Promise(r=>setTimeout(r,5000));}
+            }
+            throw new Error('Deployment could not be verified: '+last);
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - name: Exercise the deployed app in an isolated browser
+        id: live
+        shell: bash
+        run: |
+          set -euo pipefail
+          node test/live-site-browser.cjs 2>&1 | tee release-evidence/live-browser.txt
+      - name: Record actual deployment outcome
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          RESULT: ${{ job.status }}
+          LIVE_RESULT: ${{ steps.live.outcome }}
+        with:
+          script: |
+            const fs=require('fs'),p='release-evidence/deployment.json';
+            const report=fs.existsSync(p)?JSON.parse(fs.readFileSync(p,'utf8')):{sourceCommit:context.sha,merged:false};
+            report.workflowResult=process.env.RESULT;report.liveBrowser=process.env.LIVE_RESULT||'not executed';
+            report.workflowRun='https://github.com/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId;
+            fs.mkdirSync('release-evidence',{recursive:true});fs.writeFileSync(p,JSON.stringify(report,null,2)+'\n');
+            const log=fs.existsSync('release-evidence/live-browser.txt')?fs.readFileSync('release-evidence/live-browser.txt','utf8').slice(-6000):'';
+            await github.rest.issues.createComment({...context.repo,issue_number:11,body:'## Website deployment result\n```json\n'+JSON.stringify(report,null,2)+'\n```\n'+(log?'\n```text\n'+log+'\n```':'')});
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-web-deployment-${{ github.run_id }}
+          path: release-evidence/
+          if-no-files-found: error
