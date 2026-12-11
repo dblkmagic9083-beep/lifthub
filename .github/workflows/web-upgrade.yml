@@ -1,0 +1,44 @@
+name: Web release upgrade checks
+on:
+  push:
+    branches: [feat/hybrid-activity-foundation, main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: web-upgrade-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run every model and browser check including an actual worker upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-evidence
+          {
+            node --check sw.js
+            node --check test/service-worker-upgrade-browser.cjs
+            node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js
+            node test/logic.test.js
+            node test/progression.test.js
+            node test/activity-browser.cjs
+            node test/hybrid-browser.cjs
+            node test/legacy-upgrade-browser.cjs
+            node test/service-worker-upgrade-browser.cjs
+          } 2>&1 | tee release-evidence/checks.txt
+      - name: Retain results and mobile-size browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-release-upgrade-${{ github.run_id }}
+          path: release-evidence/
+          if-no-files-found: error
