@@ -1,41 +1,40 @@
-Run 48825829760
-No deployment. Verified commit: a6a0f1587b07edd91ab1de46a9c44e045baad844
-  duration_ms: 0.247793
-  type: 'test'
-  ...
-# Subtest: explicit latched hold survives a normal check-in and mode change
-ok 132 - explicit latched hold survives a normal check-in and mode change
-  ---
-  duration_ms: 0.332202
-  type: 'test'
-  ...
-# Subtest: estimates default to off and require explicit preference
-ok 133 - estimates default to off and require explicit preference
-  ---
-  duration_ms: 0.270226
-  type: 'test'
-  ...
-# Subtest: unreported effort is not changed by a round trip
-ok 134 - unreported effort is not changed by a round trip
-  ---
-  duration_ms: 1.482505
+Run 48826657583
+No deployment. Verified commit: de18e9249bb74b302eb44854abbf8be86b69ced3
   type: 'test'
   ...
 # Subtest: unknown extension fields are retained rather than removed
 ok 135 - unknown extension fields are retained rather than removed
   ---
-  duration_ms: 0.636953
+  duration_ms: 0.561789
   type: 'test'
   ...
-1..135
-# tests 135
+# Subtest: rejects references absent from the exercise library
+ok 136 - rejects references absent from the exercise library
+  ---
+  duration_ms: 0.205714
+  type: 'test'
+  ...
+# Subtest: rejects null required settings objects before replacing data
+ok 137 - rejects null required settings objects before replacing data
+  ---
+  duration_ms: 0.298487
+  type: 'test'
+  ...
+# Subtest: rejects unrenderable empty planned-set lists
+ok 138 - rejects unrenderable empty planned-set lists
+  ---
+  duration_ms: 0.314958
+  type: 'test'
+  ...
+1..138
+# tests 138
 # suites 0
-# pass 135
+# pass 138
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 314.015121
+# duration_ms 323.096975
 66 passed
 PASS upper barbell uses a five pound step
 PASS lower barbell compound can use ten pounds
@@ -97,6 +96,7 @@ PASS: server errors cannot replace cached runtime modules or erase an activity d
 PASS: upgraded app and raw activity draft reopen offline with no page JavaScript exceptions
 PASS: failed lifting finish retains the active session and never announces success
 PASS: failed timer save keeps results; retry writes exactly one workout and survives reload
+PASS: a saved restore is never mislabeled as not saved when screen refresh fails
 PASS: safety hold persists after reload and stops generated, hybrid and timed starts
 PASS: a hold still permits manual recording, without clearing the hold
 PASS: no uncaught errors in the safety/retry browser flow
