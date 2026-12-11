@@ -1,45 +1,42 @@
-Run 48824773349
+Run 48825033246
 No deployment. Verified commit: NONE
-# Subtest: rejects negative duration before a persistence write
-ok 129 - rejects negative duration before a persistence write
-  ---
-  duration_ms: 0.197361
+  duration_ms: 0.175994
   type: 'test'
   ...
 # Subtest: finite numeric checks reject Infinity and NaN in memory
 ok 130 - finite numeric checks reject Infinity and NaN in memory
   ---
-  duration_ms: 0.217681
+  duration_ms: 0.19273
   type: 'test'
   ...
 # Subtest: legacy pain is held even when its date expired or hybrid is disabled
 ok 131 - legacy pain is held even when its date expired or hybrid is disabled
   ---
-  duration_ms: 0.136197
+  duration_ms: 0.112559
   type: 'test'
   ...
 # Subtest: explicit latched hold survives a normal check-in and mode change
 ok 132 - explicit latched hold survives a normal check-in and mode change
   ---
-  duration_ms: 0.186362
+  duration_ms: 0.14622
   type: 'test'
   ...
 # Subtest: estimates default to off and require explicit preference
 ok 133 - estimates default to off and require explicit preference
   ---
-  duration_ms: 0.167745
+  duration_ms: 0.108553
   type: 'test'
   ...
 # Subtest: unreported effort is not changed by a round trip
 ok 134 - unreported effort is not changed by a round trip
   ---
-  duration_ms: 0.286289
+  duration_ms: 0.197517
   type: 'test'
   ...
 # Subtest: unknown extension fields are retained rather than removed
 ok 135 - unknown extension fields are retained rather than removed
   ---
-  duration_ms: 0.409452
+  duration_ms: 0.341003
   type: 'test'
   ...
 1..135
@@ -50,7 +47,7 @@ ok 135 - unknown extension fields are retained rather than removed
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 306.257012
+# duration_ms 217.945031
 66 passed
 PASS upper barbell uses a five pound step
 PASS lower barbell compound can use ten pounds
@@ -94,9 +91,12 @@ PASS: offline reload loads the activity editor and resumes saved input
 PASS: DEKA starts twenty ordered blank segments without inventing results
 PASS: no uncaught browser JavaScript exceptions
 PASS: separate opt-in hybrid setup leaves programs and global goals unchanged
-Error: Error: Missing control: [data-hybrid="start"]
-    at <anonymous>:1:87
-    at <anonymous>:1:161
-    at evaluate (/home/runner/work/lifthub/lifthub/test/hybrid-browser.cjs:47:38)
-    at async click (/home/runner/work/lifthub/lifthub/test/hybrid-browser.cjs:51:3)
-    at async main (/home/runner/work/lifthub/lifthub/test/hybrid-browser.cjs:101:3)
+PASS: normal check-in retains pain hold until explicit review and clearance
+PASS: readiness reduces or stops work; failed start cannot invent an active session
+PASS: a real logged ruck changes the next day lower-body prescription
+PASS: full backup/restore and offline reload preserve hybrid settings with no browser exceptions
+PASS: populated legacy records, fixed routines, settings and active lifting survive reload/migration
+PASS: resumed lifting saves checked sets only, preserves old records and excludes warmup volume
+Error: Timed out: rejected future backup feedback
+    at until (/home/runner/work/lifthub/lifthub/test/.legacy-upgrade-runtime.cjs:21:9)
+    at async main (/home/runner/work/lifthub/lifthub/test/.legacy-upgrade-runtime.cjs:122:3)
