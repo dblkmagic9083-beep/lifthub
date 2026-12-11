@@ -1,6 +1,6 @@
 // First production hybrid release. Keep this version unique after publication.
-var VERSION = 'lifthub-2.10.1';
-var FILES = ['./', 'index.html', 'style.css', 'seed.js', 'cues.js', 'programs.js', 'logic.js', 'progression.js', 'avatar.js', 'activities.js', 'activity-storage.js', 'activity-editor.js', 'activity-session.js', 'activity-ui.js', 'hybrid.js', 'hybrid-templates.js', 'hybrid-training.js', 'hybrid-ui.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+var VERSION = 'lifthub-2.11.0';
+var FILES = ['./', 'index.html', 'style.css', 'seed.js', 'cues.js', 'programs.js', 'logic.js', 'progression.js', 'avatar.js', 'activities.js', 'activity-storage.js', 'activity-editor.js', 'safety.js', 'activity-session.js', 'activity-ui.js', 'hybrid.js', 'hybrid-templates.js', 'hybrid-training.js', 'hybrid-ui.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (event) {
   // Install one complete runtime before activation. An interrupted update leaves the old worker active.
   event.waitUntil(caches.open(VERSION).then(function (cache) {

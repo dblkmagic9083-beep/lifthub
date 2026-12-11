@@ -38,7 +38,7 @@ const checks = String.raw`
   await click('[data-a="export"]');
   const exported = await until(() => evaluate('window.__backupText'), 'populated full backup export');
   const backup = JSON.parse(exported);
-  assert.equal(backup.app, 'lifthub-web'); assert.equal(backup.version, 3);
+  assert.equal(backup.app, 'lifthub-web'); assert.equal(backup.version, 4);
   assert.equal(backup.data.workouts.length, 2);
   assert.deepEqual(backup.data.routines, fixture.routines);
 
@@ -47,7 +47,7 @@ const checks = String.raw`
   }
   const beforeBad = await evaluate('localStorage.getItem("lifthub.v1")');
   await importText(JSON.stringify({ app: 'lifthub-web', version: 99, data: fixture }));
-  await until(() => evaluate('Array.from(document.querySelectorAll(".toast")).some(e=>/unsupported|couldn.t|invalid|restore|import/i.test(e.textContent))'), 'rejected future backup feedback');
+  await until(() => evaluate('Array.from(document.querySelectorAll(".toast, #saveFailure")).some(e=>/unsupported|couldn.t|invalid|restore|import/i.test(e.textContent))'), 'rejected future backup feedback');
   assert.equal(await evaluate('localStorage.getItem("lifthub.v1")'), beforeBad);
   console.log('PASS: future-format import refuses to replace populated state');
 
@@ -69,7 +69,7 @@ const checks = String.raw`
   assert.ok((await evaluate('document.querySelector("#view").textContent')).includes('Hybrid mode off'));
   await click('[data-hybrid="back"]'); await openActivities();
   assert.equal(await evaluate('!!document.querySelector("[data-activity=new][data-kind=ROW]")'), true);
-  const cacheFiles = await evaluate('caches.open("lifthub-2.10.1").then(c=>c.keys()).then(rs=>rs.map(r=>new URL(r.url).pathname))');
+  const cacheFiles = await evaluate('caches.open("lifthub-2.11.0").then(c=>c.keys()).then(rs=>rs.map(r=>new URL(r.url).pathname))');
   for (const file of ['hybrid.js','hybrid-training.js','hybrid-ui.js','activity-session.js','activity-ui.js']) {
     assert.ok(cacheFiles.some(p=>p.endsWith('/'+file)), file);
   }

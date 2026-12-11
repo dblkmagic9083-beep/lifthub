@@ -1,0 +1,102 @@
+Run 48826657583
+No deployment. Verified commit: de18e9249bb74b302eb44854abbf8be86b69ced3
+  type: 'test'
+  ...
+# Subtest: unknown extension fields are retained rather than removed
+ok 135 - unknown extension fields are retained rather than removed
+  ---
+  duration_ms: 0.561789
+  type: 'test'
+  ...
+# Subtest: rejects references absent from the exercise library
+ok 136 - rejects references absent from the exercise library
+  ---
+  duration_ms: 0.205714
+  type: 'test'
+  ...
+# Subtest: rejects null required settings objects before replacing data
+ok 137 - rejects null required settings objects before replacing data
+  ---
+  duration_ms: 0.298487
+  type: 'test'
+  ...
+# Subtest: rejects unrenderable empty planned-set lists
+ok 138 - rejects unrenderable empty planned-set lists
+  ---
+  duration_ms: 0.314958
+  type: 'test'
+  ...
+1..138
+# tests 138
+# suites 0
+# pass 138
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 323.096975
+66 passed
+PASS upper barbell uses a five pound step
+PASS lower barbell compound can use ten pounds
+PASS lower dumbbell lift does not inherit ten pound jumps
+PASS lower kettlebell lift uses handheld default
+PASS lower barbell falls back to five below ten percent
+PASS 10 to 15 pounds is blocked and a rep is added
+PASS rep bridge is bounded at two extra reps
+PASS fixed five reps never become six
+PASS fixed target progresses normally when eligible
+PASS partial baseline does not earn a weight increase
+PASS cap does not fabricate an intermediate weight
+PASS at equipment maximum adds a bounded rep
+PASS lower equipment cap is respected
+PASS smaller default step fits equipment cap
+PASS isolation lifts do not inherit lower compound jumps
+PASS exact ten percent increase is allowed
+PASS a jump over ten percent is blocked
+PASS handheld gear takes precedence over barbell tag
+PASS invalid numeric input is rejected
+PASS prescribe integration uses handheld progression
+PASS direct planned entry point is adapted
+PASS fixed routines preserve targets, note and input history
+PASS generated plans also receive new progression
+PASS partial logged baseline cannot trigger an increase
+PASS no profile and no history still means no invented start weight
+PASS return from break keeps existing reduction
+PASS hard effort does not earn a weight increase
+PASS two missed sessions preserve the existing reduction
+PASS easy mid-range session uses guarded progression
+PASS deload-aware reference behavior is preserved
+PASS adapter can be loaded twice without double increments
+PASS browser script attaches to LH before app.js
+32 progression tests passed (policy + real planning API)
+PASS: typed row draft survives a complete page reload
+PASS: checked-only partial result, distinct meters and unchanged lifting history
+PASS: storage failure retains edits and retry saves them
+PASS: Settings export/restore includes results and unfinished draft
+PASS: second tab cannot become a concurrent writer
+PASS: offline reload loads the activity editor and resumes saved input
+PASS: DEKA starts twenty ordered blank segments without inventing results
+PASS: no uncaught browser JavaScript exceptions
+PASS: separate opt-in hybrid setup leaves programs and global goals unchanged
+PASS: normal check-in retains pain hold until explicit review and clearance
+PASS: readiness reduces or stops work; failed start cannot invent an active session
+PASS: a real logged ruck changes the next day lower-body prescription
+PASS: full backup/restore and offline reload preserve hybrid settings with no browser exceptions
+PASS: populated legacy records, fixed routines, settings and active lifting survive reload/migration
+PASS: resumed lifting saves checked sets only, preserves old records and excludes warmup volume
+PASS: future-format import refuses to replace populated state
+PASS: both old and new full backups restore through the real Settings controls
+PASS: offline reload preserves migrated history and loads activity/hybrid runtime modules
+PASS: corrupt legacy storage is protected instead of silently reset
+PASS: no uncaught JavaScript errors in legacy migration/browser checks
+PASS: an interrupted deployment leaves the old active workout and stored records unchanged
+PASS: complete update waits; old UI can finish checked-only lifting without losing routines
+PASS: same-origin worker upgrade preserves populated history and leaves unrelated caches alone
+PASS: server errors cannot replace cached runtime modules or erase an activity draft
+PASS: upgraded app and raw activity draft reopen offline with no page JavaScript exceptions
+PASS: failed lifting finish retains the active session and never announces success
+PASS: failed timer save keeps results; retry writes exactly one workout and survives reload
+PASS: a saved restore is never mislabeled as not saved when screen refresh fails
+PASS: safety hold persists after reload and stops generated, hybrid and timed starts
+PASS: a hold still permits manual recording, without clearing the hold
+PASS: no uncaught errors in the safety/retry browser flow

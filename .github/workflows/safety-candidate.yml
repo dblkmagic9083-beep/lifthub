@@ -1,0 +1,51 @@
+name: Safety reliability checks
+on:
+  push:
+    branches: [main, fix/reliable-saves-safety]
+    paths: ['*.js', '*.html', '*.css', 'test/**', '.github/workflows/safety-candidate.yml']
+  pull_request:
+    paths: ['*.js', '*.html', '*.css', 'test/**', '.github/workflows/safety-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: safety-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test the committed source without rewriting application files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p safety-evidence
+          {
+            for f in *.js test/safety*.js test/safety*.cjs; do node --check "$f"; done
+            node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js
+            node test/logic.test.js
+            node test/progression.test.js
+            node test/activity-browser.cjs
+            node test/hybrid-browser.cjs
+            node test/legacy-upgrade-browser.cjs
+            node test/service-worker-upgrade-browser.cjs
+            node test/safety-browser.cjs
+          } 2>&1 | tee safety-evidence/tests.txt
+          git diff --exit-code -- '*.js' '*.html' '*.css' test
+      - name: Check summary
+        if: always()
+        run: |
+          { echo '## Safety verification'; echo "Source: $GITHUB_SHA"; echo 'No deployment or source rewriting.'; echo '```text'; tail -n 110 safety-evidence/tests.txt 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safety-checks-${{ github.run_id }}
+          path: safety-evidence/
+          if-no-files-found: warn
