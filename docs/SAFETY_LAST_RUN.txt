@@ -1,42 +1,57 @@
-Run 48825033246
+Run 48825484650
 No deployment. Verified commit: NONE
-  duration_ms: 0.175994
+# Subtest: rejects invalid safety version before a persistence write
+ok 127 - rejects invalid safety version before a persistence write
+  ---
+  duration_ms: 0.162943
+  type: 'test'
+  ...
+# Subtest: rejects invalid safety flag before a persistence write
+ok 128 - rejects invalid safety flag before a persistence write
+  ---
+  duration_ms: 0.134115
+  type: 'test'
+  ...
+# Subtest: rejects negative duration before a persistence write
+ok 129 - rejects negative duration before a persistence write
+  ---
+  duration_ms: 0.116488
   type: 'test'
   ...
 # Subtest: finite numeric checks reject Infinity and NaN in memory
 ok 130 - finite numeric checks reject Infinity and NaN in memory
   ---
-  duration_ms: 0.19273
+  duration_ms: 0.371305
   type: 'test'
   ...
 # Subtest: legacy pain is held even when its date expired or hybrid is disabled
 ok 131 - legacy pain is held even when its date expired or hybrid is disabled
   ---
-  duration_ms: 0.112559
+  duration_ms: 0.122713
   type: 'test'
   ...
 # Subtest: explicit latched hold survives a normal check-in and mode change
 ok 132 - explicit latched hold survives a normal check-in and mode change
   ---
-  duration_ms: 0.14622
+  duration_ms: 0.147262
   type: 'test'
   ...
 # Subtest: estimates default to off and require explicit preference
 ok 133 - estimates default to off and require explicit preference
   ---
-  duration_ms: 0.108553
+  duration_ms: 0.090685
   type: 'test'
   ...
 # Subtest: unreported effort is not changed by a round trip
 ok 134 - unreported effort is not changed by a round trip
   ---
-  duration_ms: 0.197517
+  duration_ms: 0.251781
   type: 'test'
   ...
 # Subtest: unknown extension fields are retained rather than removed
 ok 135 - unknown extension fields are retained rather than removed
   ---
-  duration_ms: 0.341003
+  duration_ms: 1.010587
   type: 'test'
   ...
 1..135
@@ -47,7 +62,7 @@ ok 135 - unknown extension fields are retained rather than removed
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 217.945031
+# duration_ms 207.198033
 66 passed
 PASS upper barbell uses a five pound step
 PASS lower barbell compound can use ten pounds
@@ -82,21 +97,6 @@ PASS deload-aware reference behavior is preserved
 PASS adapter can be loaded twice without double increments
 PASS browser script attaches to LH before app.js
 32 progression tests passed (policy + real planning API)
-PASS: typed row draft survives a complete page reload
-PASS: checked-only partial result, distinct meters and unchanged lifting history
-PASS: storage failure retains edits and retry saves them
-PASS: Settings export/restore includes results and unfinished draft
-PASS: second tab cannot become a concurrent writer
-PASS: offline reload loads the activity editor and resumes saved input
-PASS: DEKA starts twenty ordered blank segments without inventing results
-PASS: no uncaught browser JavaScript exceptions
-PASS: separate opt-in hybrid setup leaves programs and global goals unchanged
-PASS: normal check-in retains pain hold until explicit review and clearance
-PASS: readiness reduces or stops work; failed start cannot invent an active session
-PASS: a real logged ruck changes the next day lower-body prescription
-PASS: full backup/restore and offline reload preserve hybrid settings with no browser exceptions
-PASS: populated legacy records, fixed routines, settings and active lifting survive reload/migration
-PASS: resumed lifting saves checked sets only, preserves old records and excludes warmup volume
-Error: Timed out: rejected future backup feedback
-    at until (/home/runner/work/lifthub/lifthub/test/.legacy-upgrade-runtime.cjs:21:9)
-    at async main (/home/runner/work/lifthub/lifthub/test/.legacy-upgrade-runtime.cjs:122:3)
+Error: Timed out: Chromium startup
+    at until (/home/runner/work/lifthub/lifthub/test/activity-browser.cjs:21:9)
+    at async main (/home/runner/work/lifthub/lifthub/test/activity-browser.cjs:77:3)
