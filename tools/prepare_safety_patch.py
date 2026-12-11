@@ -17,7 +17,7 @@ p.write_text(app)
 # Shared hold'''
     s=s.replace(anchor,addition)
 p.write_text(s)
-# Keep the legacy-preservation assertions, but use actual exported record shapes.
+# Keep legacy-preservation assertions but use actual exported record shapes.
 p=Path('test/activity-editor.test.js');t=p.read_text()
 old="const state = () => ({ v: 1, settings: { name: 'Tester' }, workouts: [{ id: 'legacy', items: [] }], routines: [{ name: 'Existing', targets: [3, 8] }] });"
 t=t.replace(old,"const state = () => require('./legacy-fixture.cjs')(require('../seed.js').exercises);")
@@ -25,7 +25,7 @@ p.write_text(t)
 p=Path('test/hybrid.test.js');t=p.read_text().replace("routines:[{name:'Do not change',items:[]}]","routines:[{id:10001,name:'Do not change',items:[]}]");p.write_text(t)
 for p in Path('test').glob('*.cjs'):
     t=p.read_text().replace('Lift Hub web 2.10','Lift Hub web 2.11 candidate');p.write_text(t)
-# A normal readiness report must no longer clear a previous pain report.
+# Normal readiness must no longer clear a previous pain report.
 p=Path('test/hybrid-browser.cjs');t=p.read_text()
 a="  const storedBeforeFailure=await evaluate('localStorage.getItem(\"lifthub.v1\")');"
 b='''  assert.equal(await evaluate('!!document.querySelector("[data-hybrid=start]")'),false,'Normal readiness must not dismiss the hold');
@@ -36,3 +36,5 @@ b='''  assert.equal(await evaluate('!!document.querySelector("[data-hybrid=start
 if 'Normal readiness must not dismiss' not in t:
     assert t.count(a)==1;t=t.replace(a,b)
 p.write_text(t)
+# Restore refusal is now a persistent alert instead of only a disappearing toast.
+p=Path('test/legacy-upgrade-browser.cjs');t=p.read_text().replace('document.querySelectorAll(".toast")','document.querySelectorAll(".toast, #saveFailure")');p.write_text(t)
