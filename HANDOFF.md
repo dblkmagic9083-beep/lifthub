@@ -1,28 +1,55 @@
-# Lift Hub continuation handoff
+# Lift Hub website release handoff
 
-Snapshot: December 10, 2026. Read on feat/hybrid-activity-foundation, not only main.
+Snapshot: December 11, 2026. Read this and CLAUDE.md on main. Older instructions to use only the hybrid feature branch are superseded for the website.
 
-## Current status
-The owner asked to resolve the website conflict and test the combined version independently of Android signing.
-DONE: reviewed main 0c22e99b3c5df114218d69ffe9103df1945bd556 was merged INTO the feature branch in commit
-881eb66bbd73939f009fd5d31086d1cf2e84369d. GitHub PR #11 now reports mergeable=true, draft=true, merged=false.
-Main/Pages were not deployed by this work. Refresh refs and PR status before any next action.
+## 1. Current state
+The owner approved proceeding with the website independently of Android signing. Web PR #11 is MERGED and the production site was verified LIVE.
 
-## Verified result
-GitHub Actions run https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48633661797 completed successfully.
-All syntax, activity/editor/hybrid/reconciliation, existing lifting/progression and all three Chromium suites passed.
-See docs/WEB_RECONCILIATION.md for exact tested commit, merge choices, evidence and limits.
-The result-recording commit changes documentation only, not tested source.
+- Site: https://dblkmagic9083-beep.github.io/lifthub/
+- Visible version: Lift Hub web 2.10; service-worker cache: lifthub-2.10.1.
+- Approved source: 161450482a6c2370c499afd68236ef771a9a2b1f.
+- Merge: bb426ee97345417432a103d32a91102d602a5b24.
+- Fully tested application source: c089b3a2a6e6939850573ff43d8507840f665cc1.
+- Upgrade checks: https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48802941992 (success).
+- Deployment/live checks: https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48803409857 (success).
+- Full public-file hashes and report: https://github.com/dblkmagic9083-beep/lifthub/pull/11#issuecomment-7623758055.
+- Physical iPhone/Safari: NOT TESTED. Mobile-size Chromium is not a physical iPhone.
 
-## What is preserved
-- Main's exercise-order fix in logic.js and test/logic.test.js are byte-identical to reviewed main.
-- Feature app.js remains intact, including opt-in hybrid, activity logging, writer protection, backups and routines.
-- Candidate visible version remains 2.10 instead of main 2.9; offline cache advances to lifthub-2.10.1.
-- Typed activity/draft/hybrid modules remain loaded and cached. Production storage key is still lifthub.v1.
-- No personal workout data or private device/signing information was used in tests.
+The post-release handoff/CI cleanup changes no runtime files. The old RC1 isolated preview remains unchanged and predates the final release.
 
-## Test commands
-Node 22, Chromium and full Git history are required; no new packages.
+## 2. What is live
+Typed run/walk, ruck, row, ski, carry, sled, air-bike, hang and repetition-station records. Meters/yards/miles, seconds, repetitions, machine calories and pounds are separate. Only checked segments save; partial results stay partial. Raw drafts, activity history and full backups are connected to the UI.
+
+DEKA FIT remains an adult reference template with twenty ordered segments and blank actuals/loads, not official judging or automatic division-load certification.
+
+Today -> Hybrid physique planner is separate and opt-in: 3-6 weekdays, 30-90 minutes, independent FIVE_WEEK/STEADY periodization, EASY/RUCK/EMOM preference and optional event countdown. Actual recorded work and date-expiring readiness can reduce sets or replace conflicting work. Original baseline set targets still control load progression; reduced sessions do not earn artificial increases. Existing routines/global programming and lifting records are preserved.
+
+Normal web state key: lifthub.v1. Full backup format 3 accepts formats 1-3. Preview backup identity remains separate and is refused by production. Android app data and website history do not automatically sync.
+
+## 3. Release defects fixed
+The former worker immediately activated and deleted all other caches on the origin. The release worker waits for old clients to close, precaches a complete runtime, serves its own coherent cached runtime, and deletes only versioned Lift Hub caches. It does not clear user storage.
+
+A deliberately injected HTTP 503 exposed an actual unhandled r.update() promise. app.js now returns it into the existing catch. The strict zero-page-exception assertion remains; failures were not filtered away.
+
+The cache name was already reserved by the unreleased candidate; this is its first production publication. Any later runtime change must use a new cache version and update relevant tests.
+
+## 4. Verification actually performed
+Model/activity/editor/hybrid/reconciliation, legacy lifting and progression suites passed, along with four Chromium suites. Synthetic populated history, saved routine targets, unfinished lifting, checked-only saves, excluded warmup volume, old/new backup restore, unsupported/corrupt-data protection, storage failure/retry, writer locking and offline behavior are covered.
+
+The new service-worker suite boots the actual former production code at the same /lifthub/ origin, interrupts installation, verifies old work remains usable, completes the update, preserves unrelated caches, then reopens a raw activity draft under server errors and offline. A 390x844 Chromium viewport and screenshots are recorded; this is not physical Safari validation.
+
+After merge, the existing Pages branch build was explicitly requested. All 23 public runtime files matched the approved source by SHA-256 at 2026-12-11T14:33:26.103Z. The actual public URL then passed a fresh isolated browser flow: Settings version, hybrid setup, 500-meter row logging distinct from lifting reps and offline reopen. No owner records or private backup were used.
+
+## 5. Owner steps
+Finish or save existing work, close all Lift Hub tabs/installed windows and reopen the same site/profile. Verify Settings shows web 2.10, then use Today -> Hybrid physique planner or Activities / DEKA / Ruck. Never clear storage to force an update. Keep website exports private; the completed Android ZIP backup is not a website backup. Do not restore a backup simply to activate the new interface.
+
+## 6. Next development
+Follow-along conditioning in both apps: equipment-aware EMOM movements, explicit work/rest targets, typed results and resumable session/segment timing. Then race-specific preparation and tapering. These are not included in this release. No automatic ruck-load progression, GPS, nutrition system, certified scoring or form checker was added. Existing global recovery and legacy timer analytics remain unchanged.
+
+Android's implementation/release state is maintained in the private WorkoutLog repository. Its signing and physical upgrade checks are separate. No Android application, key, install or history was modified by this website release.
+
+## 7. Reproduce automated checks
+Node 22, Chromium and full Git history; no new npm packages:
 
 ```sh
 node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js
@@ -31,36 +58,11 @@ node test/progression.test.js
 node test/activity-browser.cjs
 node test/hybrid-browser.cjs
 node test/legacy-upgrade-browser.cjs
+node test/service-worker-upgrade-browser.cjs
+# Uses the real deployed URL in a disposable profile with synthetic data only:
+node test/live-site-browser.cjs
 ```
 
-New synthetic legacy tests preserve populated records/fixed routines/settings and unfinished lifting,
-resume and save only checked sets, exclude warmup volume, exercise old/new backup controls,
-reject future backup versions, reopen offline, and refuse to reset corrupt storage.
-They do not establish physical Safari/iPhone or every live PWA update path. Existing browser suites remain unchanged.
-A later code change requires new validation. Do not reuse this pass to justify untested changes.
+Keep pounds, checked-only work, excluded warmups, explicit migrations, backward-compatible imports and existing routine targets. No destructive resets, new accounts/server or unapproved dependencies. Every new product feature goes into both apps. GitHub-first work does not require the owner's home PC.
 
-## Feature scope
-Phases 1-3: typed activities, manual activity/DEKA/ruck logger, persistent drafts/history, full backups,
-separate opt-in physique-first hybrid planner, date-expiring readiness, overlap rules and independent periodization.
-Existing routines, global goal/split and lifting history are not replaced by hybrid mode.
-Full backup format 3 accepts versions 1-3. Event date is still countdown only.
-No new EMOM prescriptions, stopwatch/GPS, race blocks/taper or nutrition system was added.
-Old global recovery/timer analytics remain unchanged. Hybrid rules are product heuristics, not medical measurements.
-Companion Android is implemented on its own branch and has a separate unresolved signing/release task.
-
-## Next actions / release boundary
-1. Review the recorded passing reconciliation and current PR status. Keep PR #11 draft until release approval.
-2. Complete physical iPhone/Safari testing when available; desktop Chromium does not establish device behavior.
-3. No main deployment or new preview was requested by this maintenance step. Do not silently merge/publish.
-4. Published isolated web-v2.10.0-rc.1 remains unchanged and predates reconciliation; never overwrite its assets.
-5. Next product work remains follow-along conditioning and resumable timing in both apps.
-
-## Non-negotiables
-Pounds, checked work only, excluded warmups, no guessed first weights from incomplete profiles.
-Preserve targets/history, explicit migrations and backup imports. No uninstall/storage clear/destructive repair.
-No new dependencies/accounts/server without approval. Work GitHub-first while the owner is at work.
-No private Android diagnostics, keys, personal records or photos in this public repository.
-
-Prior full handoff: docs/history/HANDOFF-before-web-reconciliation-2026-12-10.md.
-Prior CLAUDE: docs/history/CLAUDE-before-web-reconciliation-2026-12-10.md.
-Architecture: docs/history/CLAUDE-phase3.md. Preview boundary: WEB_TEST_RELEASE.md.
+Prior root handoffs are archived in docs/history/CLAUDE-before-web-release-2026-12-11.md and docs/history/HANDOFF-before-web-release-2026-12-11.md. Architecture details remain in docs/history/CLAUDE-phase3.md.

@@ -1,0 +1,18 @@
+{
+  "site": "https://dblkmagic9083-beep.github.io/lifthub/",
+  "visibleVersion": "2.10",
+  "serviceWorkerCache": "lifthub-2.10.1",
+  "sourceCommit": "161450482a6c2370c499afd68236ef771a9a2b1f",
+  "mergeCommit": "bb426ee97345417432a103d32a91102d602a5b24",
+  "testedCommit": "c089b3a2a6e6939850573ff43d8507840f665cc1",
+  "upgradeCheckRun": "https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48802941992",
+  "deploymentRun": "https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48803409857",
+  "fullReport": "https://github.com/dblkmagic9083-beep/lifthub/pull/11#issuecomment-7623758055",
+  "publicFilesVerifiedCount": 23,
+  "publicVerifiedAt": "2026-12-11T14:33:26.103Z",
+  "workflowResult": "success",
+  "liveBrowser": "success",
+  "physicalIPhoneSafari": "NOT_TESTED",
+  "androidApplicationChanged": false,
+  "personalRecordsUsedInTests": false
+}
