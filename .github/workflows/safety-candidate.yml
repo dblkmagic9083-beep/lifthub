@@ -1,18 +1,18 @@
-name: Safety reliability candidate
+name: Safety reliability checks
 on:
   push:
-    branches: [fix/reliable-saves-safety]
+    branches: [main, fix/reliable-saves-safety]
+    paths: ['*.js', '*.html', '*.css', 'test/**', '.github/workflows/safety-candidate.yml']
+  pull_request:
+    paths: ['*.js', '*.html', '*.css', 'test/**', '.github/workflows/safety-candidate.yml']
   workflow_dispatch:
 permissions:
-  contents: write
-  actions: read
-  pull-requests: write
+  contents: read
 concurrency:
-  group: safety-candidate-${{ github.ref }}
+  group: safety-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
-    if: github.ref == 'refs/heads/fix/reliable-saves-safety'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -22,14 +22,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Apply and validate candidate
+      - name: Test the committed source without rewriting application files
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p safety-evidence
           {
-            python3 tools/prepare_safety_patch.py
-            python3 tools/apply_safety_patch.py
             for f in *.js test/safety*.js test/safety*.cjs; do node --check "$f"; done
             node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js
             node test/logic.test.js
@@ -40,44 +38,14 @@ jobs:
             node test/service-worker-upgrade-browser.cjs
             node test/safety-browser.cjs
           } 2>&1 | tee safety-evidence/tests.txt
-      - name: Commit tested application files
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add safety.js activity-session.js hybrid-ui.js app.js index.html sw.js test tools/apply_safety_patch.py docs/SAFETY_IMPLEMENTATION.md CLAUDE.md HANDOFF.md
-          if ! git diff --cached --quiet; then
-            git commit -m 'Apply and verify safety/reliability candidate; no deployment'
-            git push origin HEAD:refs/heads/fix/reliable-saves-safety
-          fi
-          git rev-parse HEAD > safety-evidence/verified-commit.txt
-      - name: Retain readable diagnosis on candidate branch
+          git diff --exit-code -- '*.js' '*.html' '*.css' test
+      - name: Check summary
         if: always()
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          mkdir -p docs
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          p=Path('safety-evidence/tests.txt');lines=p.read_text().splitlines() if p.exists() else []
-          selected=set(range(max(0,len(lines)-100),len(lines)))
-          for i,line in enumerate(lines):
-              if any(t in line for t in ['not ok','FAIL','Error:','Traceback','AssertionError']):selected.update(range(max(0,i-2),min(len(lines),i+35)))
-          v=Path('safety-evidence/verified-commit.txt')
-          Path('docs/SAFETY_LAST_RUN.txt').write_text('Run '+os.environ['GITHUB_RUN_ID']+'\nNo deployment. Verified commit: '+(v.read_text().strip() if v.exists() else 'NONE')+'\n'+'\n'.join(lines[i] for i in sorted(selected))+'\n')
-          PY
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/SAFETY_LAST_RUN.txt
-          if ! git diff --cached --quiet; then git commit -m 'Record actual safety check outcome'; git push origin HEAD:refs/heads/fix/reliable-saves-safety; fi
-          gh pr comment 13 --body-file docs/SAFETY_LAST_RUN.txt || true
+          { echo '## Safety verification'; echo "Source: $GITHUB_SHA"; echo 'No deployment or source rewriting.'; echo '```text'; tail -n 110 safety-evidence/tests.txt 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: safety-candidate-${{ github.run_id }}
+          name: safety-checks-${{ github.run_id }}
           path: safety-evidence/
           if-no-files-found: warn
