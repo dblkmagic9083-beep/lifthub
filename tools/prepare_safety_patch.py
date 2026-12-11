@@ -17,8 +17,7 @@ p.write_text(app)
 # Shared hold'''
     s=s.replace(anchor,addition)
 p.write_text(s)
-# Prior preservation tests used abbreviated sentinels, not actual app-format records.
-# Retain all assertions but supply the same real legacy shapes the app exports.
+# Keep the legacy-preservation assertions, but use actual exported record shapes.
 p=Path('test/activity-editor.test.js');t=p.read_text()
 old="const state = () => ({ v: 1, settings: { name: 'Tester' }, workouts: [{ id: 'legacy', items: [] }], routines: [{ name: 'Existing', targets: [3, 8] }] });"
 t=t.replace(old,"const state = () => require('./legacy-fixture.cjs')(require('../seed.js').exercises);")
@@ -26,3 +25,14 @@ p.write_text(t)
 p=Path('test/hybrid.test.js');t=p.read_text().replace("routines:[{name:'Do not change',items:[]}]","routines:[{id:10001,name:'Do not change',items:[]}]");p.write_text(t)
 for p in Path('test').glob('*.cjs'):
     t=p.read_text().replace('Lift Hub web 2.10','Lift Hub web 2.11 candidate');p.write_text(t)
+# A normal readiness report must no longer clear a previous pain report.
+p=Path('test/hybrid-browser.cjs');t=p.read_text()
+a="  const storedBeforeFailure=await evaluate('localStorage.getItem(\"lifthub.v1\")');"
+b='''  assert.equal(await evaluate('!!document.querySelector("[data-hybrid=start]")'),false,'Normal readiness must not dismiss the hold');
+  await click('[data-a="safetyClear"]');
+  assert.equal(await evaluate('LH_SAFETY.held(window.__LH.state())'),false);
+  console.log('PASS: normal check-in retains pain hold until explicit review and clearance');
+'''+a
+if 'Normal readiness must not dismiss' not in t:
+    assert t.count(a)==1;t=t.replace(a,b)
+p.write_text(t)
