@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const E = require('../activity-editor.js'), A = require('../activities.js'), Session = require('../activity-session.js');
 const f = (kind = 'RUN') => E.create(kind, 'draft', 1796817600000);
 const entered = (kind = 'RUN', value = '500') => { const x = f(kind); x.steps[0].primary = value; return x; };
-const state = () => ({ v: 1, settings: { name: 'Tester' }, workouts: [{ id: 'legacy', items: [] }], routines: [{ name: 'Existing', targets: [3, 8] }] });
+const state = () => require('./legacy-fixture.cjs')(require('../seed.js').exercises);
 test('DEKA has blank actuals, fixed order and unchecked targets', () => { const x = f('DEKA'); assert.equal(x.steps.length, 20); assert.ok(x.steps.every(s => !s.checked && s.primary === '')); assert.throws(() => E.finish(x)); });
 test('500 meter row is never 500 reps', () => { const r = E.finish(E.check(entered('ROW'), 0)); assert.equal(r.steps[0].actual.distanceMeters, 500); assert.equal(r.steps[0].actual.repetitions, undefined); });
 test('unit switches preserve physical distance', () => { let x = entered(); x = E.changeUnit(x, 0, 'YARDS'); x = E.changeUnit(x, 0, 'MILES'); assert.ok(Math.abs(E.finish(E.check(x, 0)).steps[0].actual.distanceMeters - 500) < 1e-8); });

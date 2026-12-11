@@ -96,6 +96,10 @@ async function main() {
   assert.equal(await evaluate('!!document.querySelector("[data-hybrid=start]")'),false);
   assert.ok((await evaluate('document.querySelector("#view").textContent')).includes('Today: Rest'));
   await click('[data-hybrid="ready"][data-v="NORMAL"]');
+  assert.equal(await evaluate('!!document.querySelector("[data-hybrid=start]")'),false,'Normal readiness must not dismiss the hold');
+  await click('[data-a="safetyClear"]');
+  assert.equal(await evaluate('LH_SAFETY.held(window.__LH.state())'),false);
+  console.log('PASS: normal check-in retains pain hold until explicit review and clearance');
   const storedBeforeFailure=await evaluate('localStorage.getItem("lifthub.v1")');
   await evaluate('window.__hybridSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error("Hybrid quota test")};');
   await click('[data-hybrid="start"]');

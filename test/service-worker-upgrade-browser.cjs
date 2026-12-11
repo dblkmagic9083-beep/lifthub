@@ -68,7 +68,7 @@ const checks = String.raw`
   for (const key of Object.keys(finished)) assert.deepEqual(upgraded[key], finished[key], key);
   assert.equal(await evaluate('caches.has("unrelated-site-cache")'), true);
   assert.equal(await evaluate('caches.has("lifthub-2.9.0")'), false);
-  assert.ok(await evaluate('caches.has("lifthub-2.10.1")'));
+  assert.ok(await evaluate('caches.has("lifthub-2.11.0")'));
   console.log('PASS: same-origin worker upgrade preserves populated history and leaves unrelated caches alone');
 
   await click('[data-a="hybrid"]');

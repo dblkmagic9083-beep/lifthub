@@ -38,7 +38,7 @@ test('legacy version-1 full backup preserves records, fixed targets and unfinish
 });
 test('new full backup round-trips legacy data without changing its meaning', () => {
   const old = fixture(), backup = Session.backup(old);
-  assert.equal(JSON.parse(backup).version, 3);
+  assert.equal(JSON.parse(backup).version, 4);
   unchanged(Session.restore(backup), old);
 });
 test('migration writes are additive and retain the original storage key', () => {
@@ -79,5 +79,5 @@ test('every HTML runtime script and stylesheet is present in the offline manifes
     assert.ok(fs.existsSync(path.join(ROOT, name)), name + ' missing on disk');
   }
   for (const name of context.FILES) if (name !== './') assert.ok(fs.existsSync(path.join(ROOT, name)), name);
-  assert.equal(context.VERSION, 'lifthub-2.10.1');
+  assert.equal(context.VERSION, 'lifthub-2.11.0');
 });

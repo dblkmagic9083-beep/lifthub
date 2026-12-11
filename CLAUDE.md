@@ -1,3 +1,9 @@
+# Safety/reliability candidate
+
+This branch is not a production release. Read docs/SAFETY_IMPLEMENTATION.md first.
+Web candidate 2.11 / cache lifthub-2.11.0; full backup format 4.
+Do not deploy or clear storage to test it. Existing histories and targets must survive.
+
 # Lift Hub: production website released
 
 Snapshot: December 11, 2026. GitHub main is the source of truth for the web app.

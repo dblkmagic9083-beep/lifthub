@@ -11,6 +11,7 @@
     'No gear': []
   };
   var WARMUP_REST = 45;
+  var Safety = window.LH_SAFETY, retrySave = null, saveError = "";
 
   function defaults() {
     return {
@@ -49,10 +50,11 @@
     var normalized = window.LH_ACTIVITY_SESSION.normalize(next);
     expectedRaw = window.LH_ACTIVITY_SESSION.persist(localStorage, KEY, expectedRaw, normalized);
     S = normalized;
+    clearSaveFailure();
   }
   function save() {
     try { persistState(S); return true; }
-    catch (e) { toast('Not saved: ' + e.message); return false; }
+    catch (e) { saveFailure(e, function () { if (save()) render(); }); return false; }
   }
   try {
     if (!await window.LH_ACTIVITY_SESSION.acquireWriter(navigator, window)) {
@@ -73,6 +75,7 @@
     back: function () { screen = null; tab = 'today'; render(); },
     activities: function () { screen = 'activities'; tab = 'today'; render(); },
     startLifting: function (plan) {
+      if (!allowPrescription()) throw new Error("Safety hold is active");
       if (S.active) throw new Error('Finish or discard the existing lifting session first');
       if (!plan.items.length || plan.splitDay !== -1) throw new Error('Invalid hybrid plan');
       var now = Date.now();
@@ -97,7 +100,7 @@
   }
   function dateStr(ms) { return new Date(ms).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); }
   function avail() { return { gear: S.settings.gear, dbMax: S.settings.dbMax, kbMax: S.settings.kbMax }; }
-  function lifter() { return LH.lifterComplete(S.settings.lifter) ? S.settings.lifter : null; }
+  function lifter() { return Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter) ? S.settings.lifter : null; }
 
   /** Every saved working set as a flat record, oldest first (what the engine reads). */
   function records() {
@@ -145,9 +148,9 @@
   }
   function startRest(sec) {
     restEnd = Date.now() + sec * 1000; beeped = false;
-    S.restEnd = restEnd; save(); drawRest();
+    S.restEnd = restEnd; if (!save()) return; drawRest();
   }
-  function stopRest() { restEnd = 0; S.restEnd = 0; save(); drawRest(); }
+  function stopRest() { restEnd = 0; S.restEnd = 0; if (!save()) return; drawRest(); }
   function drawRest() {
     var el = $('#rest');
     document.body.classList.toggle('resting', !!restEnd);
@@ -172,6 +175,7 @@
 
   // ---------- plan ----------
   function makePlan(seed) {
+    if (!allowPrescription()) return;
     var st = S.settings, d = LH.splitDay(st.split, st.splitDay), n = (LH.SPLITS[st.split] || LH.SPLITS.AUTO).days.length;
     var idx = n ? ((st.splitDay % n) + n) % n : -1;
     var lockIds = d ? S.locks[LH.routineName(st.split, d)] : null;
@@ -183,7 +187,7 @@
       S.plan = LH.generate(EX, records(), st.goal, st.minutes, avail(), Date.now(), seed == null ? Date.now() : seed, S.swapOuts, lifter(), d, idx);
     }
     LH.applyCycle(S.plan, blockWeek(), BY);
-    save();
+    if (!save()) return;
   }
   // ---------- routines + program templates ----------
   // A routine = { id, name, items: [{ exId, sets, reps, note }] }; sets/reps 0 = app decides from your goal.
@@ -210,15 +214,16 @@
       });
       putRoutine(progRoutineName(t, d), items);
     });
-    save();
+    if (!save()) return;
     return missing;
   }
   function loadRoutine(r) {
+    if (!allowPrescription()) return;
     var items = r.items.filter(function (x) { return BY[x.exId]; });
     S.plan = LH.routinePlan(items.map(function (x) { return BY[x.exId]; }), records(), S.settings.goal, avail(), Date.now(), lifter(),
       items.map(function (x) { return (x.sets || x.reps || x.note) ? { sets: x.sets, reps: x.reps, note: x.note } : null; }), blockWeek(), BY);
     S.plan.dayName = r.name;
-    save();
+    if (!save()) return;
   }
 
   function viewPrograms() {
@@ -288,19 +293,24 @@
     return item.sets.map(function (s) { return { w: s.w, r: s.r, rpe: null, done: false }; });
   }
   function startWorkout(items) {
-    // Starting a split day moves the rotation on, so next time you get the following day.
+    if (items.length && !allowPrescription()) return;
+    if (S.active) { toast('Finish the existing workout first.'); return; }
+    var next = JSON.parse(JSON.stringify(S));
     if (S.plan && items === S.plan.items && S.plan.splitDay >= 0) {
-      var n = LH.SPLITS[S.settings.split].days.length || 1;
-      S.settings.splitDay = (S.plan.splitDay + 1) % n;
+      next.settings.splitDay = (S.plan.splitDay + 1) % (LH.SPLITS[S.settings.split].days.length || 1);
     }
-    S.active = { id: Date.now(), start: Date.now(), items: items.map(function (it) { return { exId: it.exId, rest: it.rest, note: it.note, sets: newSets(it) }; }) };
-    save(); tab = 'today'; render();
+    next.active = { id: Date.now(), start: Date.now(), items: items.map(function (it) {
+      return { exId: it.exId, rest: it.rest, note: it.note, sets: newSets(it) };
+    }) };
+    try { persistState(next); } catch (e) { saveFailure(e, function () { startWorkout(items); }); return; }
+    tab = 'today'; render();
   }
+
   function addExercise(exId) {
     var recs = records().filter(function (r) { return r.exerciseId === exId; });
     var p = LH.planned(BY[exId], recs, S.settings.goal, avail(), Date.now(), lifter());
     S.active.items.push({ exId: exId, rest: p.rest, note: p.note, sets: newSets(p) });
-    save();
+    if (!save()) return;
   }
   function suggestion(it) {
     var e = BY[it.exId];
@@ -319,13 +329,16 @@
     return LH.warmupsFor(BY[it.exId], workingTop(it), S.settings.bar);
   }
   function finishWorkout() {
-    var w = S.active;
+    if (!S.active) return;
+    var next = JSON.parse(JSON.stringify(S)), w = next.active;
     w.items.forEach(function (it) { it.sets = it.sets.filter(function (s) { return s.done; }); });
-    w.items = w.items.filter(function (it) { return it.sets.length; });
-    w.end = Date.now();
-    if (!w.items.length) { S.active = null; stopRest(); save(); toast('No checked sets, nothing saved'); render(); return; }
+    w.items = w.items.filter(function (it) { return it.sets.length; }); w.end = Date.now();
     var before = heroNow();
-    S.workouts.push(w); S.active = null; S.plan = null; stopRest(); save();
+    if (w.items.length) next.workouts.push(w);
+    next.active = null; next.plan = null; next.restEnd = 0;
+    try { persistState(next); } catch (e) { saveFailure(e, finishWorkout); return; }
+    restEnd = 0; drawRest();
+    if (!w.items.length) { toast('No checked sets, nothing saved'); render(); return; }
     var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); });
     toast('Saved. Volume ' + Math.round(vol).toLocaleString() + ' lb');
     tab = 'history'; render(); xpReport(before);
@@ -333,6 +346,7 @@
 
   // ---------- timed workouts (Tabata, EMOM, AMRAP, intervals) ----------
   var timer = null, tTick = null, wakeLock = null;
+
   function newTimer(format, seed) {
     seed = seed || Date.now();
     return { stage: 'setup', format: format, work: 40, rest: 20, rounds: 10, minutes: 12, seed: seed,
@@ -351,6 +365,7 @@
   }
   function tElapsed() { return ((timer.paused || Date.now()) - timer.start - timer.pausedTotal) / 1000; }
   function tStart() {
+    if (!allowPrescription()) return;
     if (!timer.ex.length) { toast('Add at least one exercise'); return; }
     if (audio && audio.state === 'suspended') audio.resume();
     timer.ph = LH.phases(tSettings(), tNames());
@@ -445,20 +460,22 @@
     return h;
   }
   function tSave() {
-    var T = timer, sets = 0;
+    if (!timer) return;
+    var T = timer;
     var items = T.ex.filter(function (id) { return (T.res[id] || {}).r > 0; }).map(function (id) {
-      sets++; var r = T.res[id];
-      return { exId: id, rest: 0, note: '', sets: [{ w: r.w > 0 ? r.w : null, r: r.r, rpe: null, done: true }] };
+      var r = T.res[id]; return { exId: id, rest: 0, note: '', sets: [{ w: r.w > 0 ? r.w : null, r: r.r, rpe: null, done: true }] };
     });
     if (!items.length) { toast('Enter reps for at least one exercise'); return; }
     var note = LH.timerSummary(tSettings(), T.ex.length, T.ph) + (T.format === 'AMRAP' && T.amrap > 0 ? ', ' + T.amrap + ' rounds' : '');
-    var before = heroNow();
-    S.workouts.push({ id: Date.now(), start: T.start, end: Math.max(T.end || Date.now(), T.start + 60000), note: note, items: items });
-    save(); timer = null; toast('Saved'); tab = 'history'; render(); xpReport(before);
+    var before = heroNow(), next = JSON.parse(JSON.stringify(S));
+    next.workouts.push({ id: Date.now(), start: T.start, end: Math.max(T.end || Date.now(), T.start + 60000), note: note, items: items });
+    try { persistState(next); } catch (e) { saveFailure(e, tSave); return; }
+    timer = null; toast('Saved'); tab = 'history'; render(); xpReport(before);
   }
 
   // ---------- PR alerts ----------
   var prTimer = null;
+
   function checkPr(it, s) {
     var e = BY[it.exId];
     var prev = records().filter(function (r) { return r.exerciseId === e.id; });
@@ -516,9 +533,9 @@
   }
 
   function profileCard() {
-    if (lifter()) return '';
+    if (LH.lifterComplete(S.settings.lifter)) return '';
     return '<div class="card"><h2>Get suggested weights</h2><div class="dim">Set sex, experience and body weight once. ' +
-      'Then new lifts start with a suggested weight instead of a blank box.</div><div style="margin-top:10px"><button class="pri" data-a="profile">Set lifter profile</button></div></div>';
+      'Optional estimates are off until enabled in Safety / estimates. They are not tested strength.</div><div style="margin-top:10px"><button class="pri" data-a="profile">Set lifter profile</button></div></div>';
   }
 
   function workoutStats(w) {
@@ -617,8 +634,8 @@
     h += '</div><div class="row"><button class="ghost" style="flex:1" data-a="empty">Start empty workout</button><button style="flex:1" data-a="timer">⏱ Timed workout</button></div>';
     h += '<div class="dim" style="margin:4px 2px 0">Timed: Tabata, EMOM, AMRAP, intervals.</div>';
     if (!S.plan) h += routinesCard();
-    h += '<div class="card"><h2>Recovery</h2><div class="muscles">' + LH.MUSCLES.map(function (m) {
-      return '<div><div class="row sp"><span>' + m + '</span><span class="dim">' + rec[m] + '%</span></div><div class="bar"><i style="width:' + rec[m] + '%;background:' + (rec[m] >= 80 ? 'var(--ok)' : rec[m] >= 50 ? 'var(--acc)' : 'var(--bad)') + '"></i></div></div>';
+    h += '<div class="card"><h2>Lifting-fatigue estimate</h2><p class="dim">From logged lifting sets and a fixed 72-hour decay only. Excludes running, rucking, sleep and symptoms. No logs means unknown, not fully recovered.</p><div class="muscles">' + LH.MUSCLES.map(function (m) {
+      return '<div><div class="row sp"><span>' + m + '</span><span class="dim">' + (records().some(function(r){return r.muscle===m||(r.secondary||'').includes(m);}) ? rec[m] + '% estimate' : 'Unknown') + '</span></div><div class="bar"><i style="width:' + rec[m] + '%;background:' + (rec[m] >= 80 ? 'var(--ok)' : rec[m] >= 50 ? 'var(--acc)' : 'var(--bad)') + '"></i></div></div>';
     }).join('') + '</div></div>';
     return h;
   }
@@ -872,14 +889,44 @@
       '<input type="file" id="importFile" accept=".json,application/json" hidden></div>';
     h += '<div class="card"><h2>Install on iPhone</h2><div class="dim">In Safari: Share button → Add to Home Screen. ' +
       'Open it from the home screen icon. That keeps it full screen and keeps your data safer.</div></div>';
-    h += '<div class="card"><div class="dim">Lift Hub web 2.10 · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
+    h += '<div class="card"><div class="dim">Lift Hub web 2.11 candidate · ' + EX.length + ' exercises · ' + S.workouts.length + ' workouts saved</div></div>';
     return h;
+  }
+
+
+  function clearSaveFailure() {
+    retrySave = null; saveError = '';
+    var el = document.getElementById('saveFailure'); if (el) el.remove();
+  }
+  function saveFailure(error, retry) {
+    saveError = error.message || String(error); retrySave = retry;
+    var el = document.getElementById('saveFailure');
+    if (!el) { el = document.createElement('section'); el.id = 'saveFailure'; el.className = 'card'; el.setAttribute('role','alert'); document.getElementById('view').before(el); }
+    el.replaceChildren();
+    var text = document.createElement('p'); text.textContent = 'NOT SAVED: ' + saveError + ' Keep this window open. Your entries have not been discarded.'; el.appendChild(text);
+    if (retry) { var b = document.createElement('button'); b.textContent = 'Retry last save'; b.id = 'retryLastSave'; b.onclick = function () { var run = retrySave; if (run) run(); }; el.appendChild(b); }
+    var out = document.createElement('button'); out.textContent = 'Export recovery'; out.id = 'exportRecovery'; out.onclick = function () {
+      var payload = { app:'lifthub-recovery', version:1, data:window.LH_ACTIVITY_UI.snapshot(S), legacyTimer:timer, routineDraft:rd };
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})); a.download = 'LiftHub-recovery.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},30000);
+    }; el.appendChild(out);
+    var note = document.createElement('p'); note.textContent = 'Recovery includes unsaved timer/routine input. It is a recovery file, not a normal importable backup.'; el.appendChild(note);
+  }
+  function allowPrescription() {
+    if (!Safety.held(S)) return true;
+    toast('Safety hold active. Review it in Safety / estimates. Completed work can still be logged.'); return false;
+  }
+  function safetyCard() {
+    var p=Safety.policy(S), hold=Safety.held(S);
+    return '<section class="card" id="safetyCard"><h2>Safety / estimates</h2>' +
+      (hold ? '<p role="alert"><b>Safety hold active.</b> New recommendations and timed starts are paused across modes. Save or log completed work; do not train through concerning pain.</p><button data-a="safetyClear">Review and clear hold</button>' : '<button data-a="safetyHold">Report pain / pause recommendations</button>') +
+      '<p>Profile-based starting weights: '+(p.estimates?'ON, estimates only':'OFF, choose your load')+'. Not measured capacity or clearance to lift.</p><button data-a="estimateToggle">'+(p.estimates?'Turn estimates off':'Enable optional estimates')+'</button></section>';
   }
 
   function render() {
     header();
     var v = screen === 'activities' ? window.LH_ACTIVITY_UI.view(S) : tab === 'today' ? viewToday() : tab === 'history' ? viewHistory() : tab === 'records' ? viewRecords() : viewSettings();
-    $('#view').innerHTML = v;
+    $('#view').innerHTML = ((Safety.held(S) || tab === 'settings') ? safetyCard() : '') + v;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     drawRest();
   }
@@ -935,26 +982,34 @@
     var name = 'LiftHub-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     var file;
     try { file = new File([data], name, { type: 'application/json' }); } catch (e) { file = null; }
-    function done() { S.lastBackup = Date.now(); save(); render(); }
+    function done() { S.lastBackup = Date.now(); if (!save()) return; render(); }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: name }).then(function () { done(); toast('Backup saved'); }).catch(function () { });
+      navigator.share({ files: [file], title: name }).then(function () { done(); toast('Backup shared. Verify the saved file.'); }).catch(function () { });
     } else {
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name;
-      document.body.appendChild(a); a.click(); a.remove(); done(); toast('Backup downloaded');
+      document.body.appendChild(a); a.click(); a.remove(); done(); toast('Backup download requested. Verify the file.');
     }
   }
   function importBackup(file) {
     var r = new FileReader();
+    r.onerror = function () { saveFailure(new Error('Backup could not be read. Nothing replaced.'), null); };
     r.onload = function () {
+      var committed = false;
       try {
         var d = window.LH_ACTIVITY_SESSION.restore(r.result);
+        // An older backup cannot silently dismiss a currently active concern.
+        if (Safety.held(S)) d = Safety.update(d, { hold: true });
         if (!confirm('Replace lifting history, activity history and unfinished drafts with this backup (' + d.workouts.length + ' workouts)?')) return;
-        persistState(d); load(); window.LH_ACTIVITY_UI.reset(); restEnd = 0;
+        persistState(d); committed = true; load(); window.LH_ACTIVITY_UI.reset(); restEnd = 0;
         toast('Restored ' + S.workouts.length + ' workouts and ' + S.activityLog.sessions.length + ' activities'); render();
-      } catch (e) { toast('Restore failed; nothing replaced: ' + e.message); }
+      } catch (e) {
+        saveFailure(new Error((committed ? 'Data was restored, but the screen could not refresh. Reload without clearing storage. ' : 'Restore refused; stored records were not replaced. ') + e.message), null);
+      }
     };
     r.readAsText(file);
   }
+
+  // ---------- events ----------
 
   // ---------- events ----------
   document.addEventListener('click', function (ev) {
@@ -964,16 +1019,28 @@
     var a = b.dataset.a, i = +b.dataset.i, j = +b.dataset.j, v = b.dataset.v;
     var it = S.active && !isNaN(i) ? S.active.items[i] : null;
     switch (a) {
+      case 'safetyHold':
+        S=Safety.update(S,{hold:true});S.plan=null;if(save())render();else render();break;
+      case 'safetyClear':
+        if (!confirm('Clearing this hold is your decision, not medical clearance. Do not clear it to train through concerning pain. Continue?')) break;
+        var cleared=Safety.update(S,{hold:false});
+        if(cleared.settings.hybridProfile?.readiness==='PAIN') cleared.settings.hybridProfile=Object.assign({},cleared.settings.hybridProfile,{readiness:'UNKNOWN',checkinDay:null});
+        try { persistState(cleared); render(); } catch(e) { saveFailure(e,null); } break;
+      case 'estimateToggle':
+        var estimates=!Safety.policy(S).estimates;
+        if(estimates&&!confirm('These loads are profile-based estimates, not tested strength. Begin with a load you can control, and reduce it as needed. Enable?'))break;
+        var changed=Safety.update(S,{estimates});changed.plan=null;
+        try{persistState(changed);render();}catch(e){saveFailure(e,null);}break;
       case 'activities': screen = 'activities'; tab = 'today'; render(); window.scrollTo(0, 0); break;
       case 'hybrid': screen = 'hybrid'; tab = 'today'; render(); window.scrollTo(0, 0); break;
-      case 'goal': S.settings.goal = v; S.plan = null; save(); render(); break;
+      case 'goal': S.settings.goal = v; S.plan = null; if (!save()) return; render(); break;
       case 'gen': makePlan(); render(); break;
-      case 'split': S.settings.split = v; S.settings.splitDay = 0; S.plan = null; save(); render(); break;
-      case 'splitDay': S.settings.splitDay = +v; if (S.plan && S.plan.splitDay >= 0) makePlan(); save(); render(); break;
+      case 'split': S.settings.split = v; S.settings.splitDay = 0; S.plan = null; if (!save()) return; render(); break;
+      case 'splitDay': S.settings.splitDay = +v; if (S.plan && S.plan.splitDay >= 0) makePlan(); if (!save()) return; render(); break;
       case 'lock':
         var ld = LH.splitDay(S.settings.split, S.plan.splitDay);
         S.locks[LH.routineName(S.settings.split, ld)] = S.plan.items.map(function (x) { return x.exId; });
-        S.plan.locked = true; save(); toast(ld.name + ' locked in'); render(); break;
+        S.plan.locked = true; if (!save()) return; toast(ld.name + ' locked in'); render(); break;
       case 'unlock':
         var ud = LH.splitDay(S.settings.split, S.plan.splitDay);
         delete S.locks[LH.routineName(S.settings.split, ud)];
@@ -985,13 +1052,13 @@
       case 'progUse':
         var pt = PROGRAMS[+v];
         if (hasProgram(pt) && !confirm('Reset your ' + pt.name + ' routines back to the template? Workout history stays.')) break;
-        var miss = useProgram(pt);
+        var miss = useProgram(pt); if (miss == null) return;
         toast(pt.days.length + ' routines added to My routines' + (miss.length ? ' (skipped: ' + miss.join(', ') + ')' : ''));
         screen = null; render(); window.scrollTo(0, 0); break;
       case 'rLoad': var lr = S.routines.filter(function (r) { return r.id === +v; })[0]; if (lr) { loadRoutine(lr); render(); window.scrollTo(0, 0); } break;
       case 'rDel':
         var dr = S.routines.filter(function (r) { return r.id === +v; })[0];
-        if (dr && confirm('Delete ' + dr.name + '? Your workout history stays.')) { S.routines = S.routines.filter(function (r) { return r !== dr; }); save(); render(); }
+        if (dr && confirm('Delete ' + dr.name + '? Your workout history stays.')) { S.routines = S.routines.filter(function (r) { return r !== dr; }); if (!save()) return; render(); }
         break;
       case 'rEdit':
         var er = S.routines.filter(function (r) { return r.id === +v; })[0];
@@ -1004,26 +1071,26 @@
       case 'rSwapDo': rd.items[i].exId = +v; closeSheet(); render(); break;
       case 'rAdd': pickExercise('Add exercise', EX, 'rAddDo'); break;
       case 'rAddDo': rd.items.push({ exId: +v, sets: 3, reps: 10, note: '' }); closeSheet(); render(); break;
-      case 'rSave': putRoutine(rd.name, rd.items, rd.id); save(); toast('Routine saved'); rd = null; screen = null; render(); break;
+      case 'rSave': putRoutine(rd.name, rd.items, rd.id); if (!save()) return; toast('Routine saved'); rd = null; screen = null; render(); break;
       case 'rSaveNew':
         var nn = prompt('Name for the new routine', rd.name + ' (mine)');
-        if (nn && nn.trim()) { putRoutine(nn, rd.items, null); save(); toast('Saved as ' + nn.trim()); rd = null; screen = null; render(); }
+        if (nn && nn.trim()) { putRoutine(nn, rd.items, null); if (!save()) return; toast('Saved as ' + nn.trim()); rd = null; screen = null; render(); }
         break;
       case 'planSave':
         var pn = prompt('Name this routine', S.plan.dayName || 'My routine');
-        if (pn && pn.trim()) { putRoutine(pn, S.plan.items.map(function (x) { return { exId: x.exId, sets: 0, reps: 0, note: '' }; }), null); save(); toast('Saved to My routines'); render(); }
+        if (pn && pn.trim()) { putRoutine(pn, S.plan.items.map(function (x) { return { exId: x.exId, sets: 0, reps: 0, note: '' }; }), null); if (!save()) return; toast('Saved to My routines'); render(); }
         break;
-      case 'planClear': S.plan = null; save(); render(); break;
+      case 'planClear': S.plan = null; if (!save()) return; render(); break;
       case 'swap':
         var opts = LH.swapOptions(S.plan, i, EX, avail());
         if (!opts.length) { toast('No other exercise for that muscle with your gear'); break; }
         pickExercise('Swap ' + BY[S.plan.items[i].exId].name, opts, 'doSwap', i); break;
       case 'doSwap':
         var old = S.plan.items[i].exId; S.swapOuts[old] = (S.swapOuts[old] || 0) + 1;
-        replanItem(i, +v); save(); closeSheet(); render(); break;
+        replanItem(i, +v); if (!save()) return; closeSheet(); render(); break;
       case 'drop':
         var d = S.plan.items[i].exId; S.swapOuts[d] = (S.swapOuts[d] || 0) + 1;
-        S.plan.items.splice(i, 1); save(); render(); break;
+        S.plan.items.splice(i, 1); if (!save()) return; render(); break;
       case 'start': startWorkout(S.plan.items); break;
       case 'empty': startWorkout([]); break;
       case 'profile': draft = null; profileSheet(); break;
@@ -1035,7 +1102,7 @@
         if (!(draft.bw >= 70 && draft.bw <= 500)) { toast('Body weight must be 70-500 lb'); break; }
         S.settings.lifter = draft; draft = null;
         if (S.plan) makePlan(1);
-        save(); closeSheet(); toast('Profile saved'); render(); break;
+        if (!save()) return; closeSheet(); toast('Profile saved'); render(); break;
       case 'close': closeSheet(); break;
       case 'info': infoSheet(+v); break;
       case 'check':
@@ -1045,7 +1112,7 @@
           var e = BY[it.exId];
           if (e.gear.length && !(s.w > 0) && !s.warm) { if (!confirm('No weight entered. Save as 0 lb?')) break; s.w = 0; }
           s.done = true;
-          if (!s.warm && s.rpe == null) s.rpe = 8;
+          // Unreported effort stays null. Only an explicit effort selection records RPE.
           if (!s.warm) checkPr(it, s);
           if (navigator.vibrate) navigator.vibrate(30);
           // Superset: go straight to the next lift; rest comes after the last one in the group.
@@ -1053,28 +1120,28 @@
           else startRest(s.warm ? WARMUP_REST : it.rest);
           for (var k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done && it.sets[k].w == null && !it.sets[k].warm && !s.warm) it.sets[k].w = s.w;
         } else s.done = false;
-        save(); render(); break;
-      case 'eff': it.sets[j].rpe = LH.nextEffort(it.sets[j].rpe); save(); render(); break;
+        if (!save()) return; render(); break;
+      case 'eff': it.sets[j].rpe = LH.nextEffort(it.sets[j].rpe); if (!save()) return; render(); break;
       case 'fill':
         var g = suggestion(it);
         it.sets.forEach(function (x) { if (!x.done && !x.warm && !(x.w > 0)) x.w = g; });
-        save(); render(); break;
+        if (!save()) return; render(); break;
       case 'warm':
         var plan = warmupsAllowed(it);
         it.sets = plan.map(function (p) { return { w: p.w, r: p.r, rpe: null, done: false, warm: true }; }).concat(it.sets);
-        save(); render(); break;
+        if (!save()) return; render(); break;
       case 'addSet':
         var last = it.sets.filter(function (x) { return !x.warm; }).pop();
-        it.sets.push({ w: last ? last.w : null, r: last ? last.r : null, rpe: null, done: false }); save(); render(); break;
+        it.sets.push({ w: last ? last.w : null, r: last ? last.r : null, rpe: null, done: false }); if (!save()) return; render(); break;
       case 'rmSet':
         for (var q = it.sets.length - 1; q >= 0; q--) if (!it.sets[q].done) { it.sets.splice(q, 1); break; }
-        save(); render(); break;
+        if (!save()) return; render(); break;
       case 'exMenu':
         sheet('<h2>' + esc(BY[it.exId].name) + '</h2><div class="list">' +
           '<button data-a="exUp" data-i="' + i + '">Move up</button><button data-a="exRm" data-i="' + i + '" class="danger">Remove from workout</button>' +
           '</div><button class="wide ghost" data-a="close">Cancel</button>'); break;
-      case 'exUp': if (i > 0) { var tmp = S.active.items[i - 1]; S.active.items[i - 1] = it; S.active.items[i] = tmp; save(); } closeSheet(); render(); break;
-      case 'exRm': S.active.items.splice(i, 1); save(); closeSheet(); render(); break;
+      case 'exUp': if (i > 0) { var tmp = S.active.items[i - 1]; S.active.items[i - 1] = it; S.active.items[i] = tmp; if (!save()) return; } closeSheet(); render(); break;
+      case 'exRm': S.active.items.splice(i, 1); if (!save()) return; closeSheet(); render(); break;
       case 'addEx':
         var used = S.active.items.map(function (x) { return x.exId; });
         pickExercise('Add exercise', EX.filter(function (e) { return used.indexOf(e.id) < 0 && LH.isAvailable(e, avail()); })
@@ -1083,11 +1150,11 @@
       case 'finish':
         var cnt = 0; S.active.items.forEach(function (x) { cnt += x.sets.filter(function (s) { return s.done; }).length; });
         if (confirm('Finish and save ' + cnt + ' checked set' + (cnt === 1 ? '' : 's') + '?')) finishWorkout(); break;
-      case 'discard': if (confirm('Discard this workout? Nothing is saved.')) { S.active = null; stopRest(); save(); render(); } break;
-      case 'ssToggle': toggleSuperset(i); save(); render(); break;
+      case 'discard': if (confirm('Discard this workout? Nothing is saved.')) { S.active = null; stopRest(); if (!save()) return; render(); } break;
+      case 'ssToggle': toggleSuperset(i); if (!save()) return; render(); break;
       case 'noteEdit': noteSheet(+v); break;
-      case 'noteSave': S.notes[+v] = ($('#noteIn').value || '').trim().slice(0, 120); if (!S.notes[+v]) delete S.notes[+v]; save(); closeSheet(); render(); break;
-      case 'noteClear': delete S.notes[+v]; save(); closeSheet(); render(); break;
+      case 'noteSave': S.notes[+v] = ($('#noteIn').value || '').trim().slice(0, 120); if (!S.notes[+v]) delete S.notes[+v]; if (!save()) return; closeSheet(); render(); break;
+      case 'noteClear': delete S.notes[+v]; if (!save()) return; closeSheet(); render(); break;
       case 'prClose': hidePr(); break;
       case 'tCancel': timer = null; render(); break;
       case 'tFmt': timer = newTimer(v); render(); break;
@@ -1119,29 +1186,29 @@
         if (mv == null) { toast('Enter inches between 3 and 100'); break; }
         var dd = today();
         S.measures = S.measures.filter(function (m) { return !(m.day === dd && m.kind === mKind); });
-        S.measures.push({ day: dd, kind: mKind, v: mv }); save(); toast(mKind + ' saved'); render(); break;
+        S.measures.push({ day: dd, kind: mKind, v: mv }); if (!save()) return; toast(mKind + ' saved'); render(); break;
       case 'closeSheet': closeSheet(); break;
       case 'achAll': achAll = !achAll; render(); break;
-      case 'rankStyle': S.settings.rankStyle = v === 'fantasy' ? 'fantasy' : 'military'; save(); render(); break;
+      case 'rankStyle': S.settings.rankStyle = v === 'fantasy' ? 'fantasy' : 'military'; if (!save()) return; render(); break;
       case 'bwSave':
         var bv = num($('#bwIn').value);
         if (!(bv >= 70 && bv <= 500)) { toast('Body weight must be 70-500 lb'); break; }
         var bd = today();
         S.weighIns = S.weighIns.filter(function (m) { return m.day !== bd; });
-        S.weighIns.push({ day: bd, lb: bv }); S.settings.lifter.bw = bv; S.plan = null; save(); toast('Body weight saved'); render(); break;
-      case 'bwDel': S.weighIns = S.weighIns.filter(function (m) { return m.day !== v; }); save(); render(); break;
-      case 'mDel': S.measures = S.measures.filter(function (m) { return !(m.day === v && m.kind === mKind); }); save(); render(); break;
+        S.weighIns.push({ day: bd, lb: bv }); S.settings.lifter.bw = bv; S.plan = null; if (!save()) return; toast('Body weight saved'); render(); break;
+      case 'bwDel': S.weighIns = S.weighIns.filter(function (m) { return m.day !== v; }); if (!save()) return; render(); break;
+      case 'mDel': S.measures = S.measures.filter(function (m) { return !(m.day === v && m.kind === mKind); }); if (!save()) return; render(); break;
       case 'restStop': stopRest(); break;
-      case 'restAdd': restEnd = Math.max(Date.now() + 1000, restEnd + (+v) * 1000); S.restEnd = restEnd; save(); drawRest(); break;
+      case 'restAdd': restEnd = Math.max(Date.now() + 1000, restEnd + (+v) * 1000); S.restEnd = restEnd; if (!save()) return; drawRest(); break;
       case 'openW': openWorkout = +v; render(); window.scrollTo(0, 0); break;
       case 'back': openWorkout = null; render(); break;
       case 'delWorkout':
-        if (confirm('Delete this workout for good?')) { S.workouts = S.workouts.filter(function (x) { return x.id !== +v; }); openWorkout = null; save(); render(); } break;
+        if (confirm('Delete this workout for good?')) { S.workouts = S.workouts.filter(function (x) { return x.id !== +v; }); openWorkout = null; if (!save()) return; render(); } break;
       case 'sci': sciOpen = !sciOpen; render(); break;
-      case 'block': S.settings.autoDeload = !S.settings.autoDeload; S.plan = null; save(); render(); break;
-      case 'blockRestart': if (confirm('Start a new 5-week block today (week 1)?')) { S.settings.cycleStart = Date.now(); S.plan = null; save(); render(); } break;
-      case 'preset': S.settings.gear = PRESETS[v].slice(); S.plan = null; save(); render(); break;
-      case 'bar': S.settings.bar = +v; save(); render(); break;
+      case 'block': S.settings.autoDeload = !S.settings.autoDeload; S.plan = null; if (!save()) return; render(); break;
+      case 'blockRestart': if (confirm('Start a new 5-week block today (week 1)?')) { S.settings.cycleStart = Date.now(); S.plan = null; if (!save()) return; render(); } break;
+      case 'preset': S.settings.gear = PRESETS[v].slice(); S.plan = null; if (!save()) return; render(); break;
+      case 'bar': S.settings.bar = +v; if (!save()) return; render(); break;
       case 'export': exportBackup(); break;
       case 'import': $('#importFile').click(); break;
     }
@@ -1168,20 +1235,20 @@
         var line = LH.plateLine(BY[S.active.items[+el.dataset.i].exId], s.w, S.settings.bar);
         if (pe) { pe.textContent = line || ''; pe.hidden = !line; }
       }
-      save(); return;
+      if (!save()) return; return;
     }
-    if (el.dataset.in === 'minutes') { S.settings.minutes = +el.value; el.previousElementSibling.querySelector('b').textContent = el.value; save(); return; }
+    if (el.dataset.in === 'minutes') { S.settings.minutes = +el.value; el.previousElementSibling.querySelector('b').textContent = el.value; if (!save()) return; return; }
     if (el.id === 'rName' && rd) { rd.name = el.value; return; }
-    if (el.dataset.in === 'name') { S.settings.name = el.value.slice(0, 30); save(); header(); return; }
-    if (el.dataset.in === 'dbMax' || el.dataset.in === 'kbMax') { S.settings[el.dataset.in] = Math.max(0, num(el.value) || 0); S.plan = null; save(); return; }
+    if (el.dataset.in === 'name') { S.settings.name = el.value.slice(0, 30); if (!save()) return; header(); return; }
+    if (el.dataset.in === 'dbMax' || el.dataset.in === 'kbMax') { S.settings[el.dataset.in] = Math.max(0, num(el.value) || 0); S.plan = null; if (!save()) return; return; }
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target;
-    if (el.dataset.in === 'minutes') { S.plan = null; save(); render(); return; }
+    if (el.dataset.in === 'minutes') { S.plan = null; if (!save()) return; render(); return; }
     if (el.dataset.gear) {
       var g = S.settings.gear, k = el.dataset.gear;
       if (el.checked && g.indexOf(k) < 0) g.push(k); else if (!el.checked) S.settings.gear = g.filter(function (x) { return x !== k; });
-      S.plan = null; save(); return;
+      S.plan = null; if (!save()) return; return;
     }
     if (el.id === 'importFile' && el.files[0]) importBackup(el.files[0]);
     if (el.dataset.in === 'progEx') { prog.ex = +el.value; prog.metric = null; render(); return; }

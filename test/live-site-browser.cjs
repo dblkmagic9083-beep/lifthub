@@ -12,7 +12,7 @@ const checks=String.raw`
   const original=await snapshot();
   assert.equal(original.workouts.length,0,'Fresh isolated browser only');
   await click('[data-tab="settings"]');
-  assert.ok((await evaluate('document.querySelector("#view").textContent')).includes('Lift Hub web 2.10'));
+  assert.ok((await evaluate('document.querySelector("#view").textContent')).includes('Lift Hub web 2.11 candidate'));
   await click('[data-tab="today"]'); await click('[data-a="hybrid"]');
   assert.ok((await evaluate('document.querySelector("#view").textContent')).includes('Hybrid mode off'));
   await click('[data-hybrid="setup"]'); await fill('#hMinutes','60'); await click('[data-hybrid="save"]');

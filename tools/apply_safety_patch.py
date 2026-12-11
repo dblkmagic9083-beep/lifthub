@@ -16,8 +16,9 @@ def write(path, text):
     p=R/path; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(text)
 
 write('safety.js', r'''/* Versioned safety preferences and pre-write legacy backup validation. No diagnosis. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LH_SAFETY=api;})(globalThis,function(){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./seed.js'):root.LH_SEED);if(typeof module==='object'&&module.exports)module.exports=api;else root.LH_SAFETY=api;})(globalThis,function(seed){
 'use strict';
+const knownExercises=new Set(seed.exercises.map(e=>e.id));
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function check(ok,label){if(!ok)throw new Error('Invalid backup/state: '+label);}
 function obj(x,p){check(x&&typeof x==='object'&&!Array.isArray(x),p+' must be an object');}
@@ -31,7 +32,7 @@ function unique(xs,f,p){check(new Set(xs.map(f)).size===xs.length,'duplicate '+p
 function date(x,p){str(x,p);check(/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x,p+' must be YYYY-MM-DD');}
 function enumeration(xs){return (v,p)=>check(xs.includes(v),p+' is unsupported');}
 function set(s){obj(s,'set');opt(s,'w',num);opt(s,'r',(v,p)=>num(v,p,0,1000000,true));opt(s,'rpe',(v,p)=>num(v,p,1,10));opt(s,'done',bool);opt(s,'warm',bool);}
-function item(i,planned=false){obj(i,'workout item');id(i.exId,'exercise ID');arr(i.sets,'sets');i.sets.forEach(set);opt(i,'rest',num);opt(i,'note',str);opt(i,'ss',(v,p)=>num(v,p,0,100000,true));}
+function item(i,planned=false){obj(i,'workout item');id(i.exId,'exercise ID');check(knownExercises.has(i.exId),'unknown exercise ID');arr(i.sets,'sets');if(planned)check(i.sets.length>0,'plan item has no sets');i.sets.forEach(set);opt(i,'rest',num);opt(i,'note',str);opt(i,'ss',(v,p)=>num(v,p,0,100000,true));}
 function workout(w){obj(w,'workout');id(w.id,'workout ID');num(w.start,'workout start',1);opt(w,'end',(v,p)=>num(v,p,w.start));opt(w,'note',str);arr(w.items,'workout items');w.items.forEach(i=>item(i));}
 function policy(s){const p=s.settings.safety;if(p==null)return {version:1,hold:s.settings.hybridProfile?.readiness==='PAIN',estimates:false};obj(p,'safety');check(p.version===1,'unsupported safety version');bool(p.hold,'safety hold');bool(p.estimates,'load estimate preference');return p;}
 function held(s){return policy(s).hold||s.settings.hybridProfile?.readiness==='PAIN';}
@@ -45,11 +46,11 @@ function validate(s){
  opt(st,'goal',enumeration(['STRENGTH','HYPERTROPHY','GENERAL','CONDITIONING']));opt(st,'split',enumeration(['AUTO','FULL_BODY','UPPER_LOWER','PPL']));
  for(const k of ['minutes','dbMax','kbMax','bar','cycleStart','splitDay'])opt(st,k,num);
  for(const k of ['name','rankStyle'])opt(st,k,str);opt(st,'autoDeload',bool);
- if(st.gear!=null){arr(st.gear,'gear');st.gear.forEach(g=>str(g,'gear item'));}
- if(st.lifter!=null){obj(st.lifter,'lifter');opt(st.lifter,'sex',enumeration(['MALE','FEMALE']));opt(st.lifter,'exp',enumeration(['BEGINNER','NOVICE','INTERMEDIATE','ADVANCED']));opt(st.lifter,'bw',(v,p)=>num(v,p,70,500));opt(st.lifter,'heightIn',num);}
+ if(own(st,'gear')){arr(st.gear,'gear');st.gear.forEach(g=>str(g,'gear item'));}
+ if(own(st,'lifter')){obj(st.lifter,'lifter');opt(st.lifter,'sex',enumeration(['MALE','FEMALE']));opt(st.lifter,'exp',enumeration(['BEGINNER','NOVICE','INTERMEDIATE','ADVANCED']));opt(st.lifter,'bw',(v,p)=>num(v,p,70,500));opt(st.lifter,'heightIn',num);}
  policy(s);
  for(const key of ['routines','measures','weighIns'])if(own(s,key))arr(s[key],key);
- (s.routines||[]).forEach(r=>{obj(r,'routine');id(r.id,'routine ID');str(r.name,'routine name');arr(r.items,'routine items');r.items.forEach(i=>{obj(i,'routine item');id(i.exId,'exercise ID');opt(i,'sets',(v,p)=>num(v,p,0,1000,true));opt(i,'reps',(v,p)=>num(v,p,0,1000000,true));opt(i,'note',str);});});
+ (s.routines||[]).forEach(r=>{obj(r,'routine');id(r.id,'routine ID');str(r.name,'routine name');arr(r.items,'routine items');r.items.forEach(i=>{obj(i,'routine item');id(i.exId,'exercise ID');check(knownExercises.has(i.exId),'unknown exercise ID');opt(i,'sets',(v,p)=>num(v,p,0,1000,true));opt(i,'reps',(v,p)=>num(v,p,0,1000000,true));opt(i,'note',str);});});
  unique(s.routines||[],r=>r.id,'routine IDs');
  (s.measures||[]).forEach(m=>{obj(m,'measurement');date(m.day,'measurement day');str(m.kind,'measurement kind');num(m.v,'measurement value',0);});
  (s.weighIns||[]).forEach(w=>{obj(w,'weigh-in');date(w.day,'weigh-in day');num(w.lb,'body weight',0);});
@@ -64,7 +65,7 @@ edit('index.html','<script src="activity-session.js"></script>','<script src="sa
 edit('sw.js',"'activity-session.js'","'safety.js', 'activity-session.js'")
 edit('activity-session.js',"common ? require('./hybrid.js') : root.LH_HYBRID);","common ? require('./hybrid.js') : root.LH_HYBRID,\n    common ? require('./safety.js') : root.LH_SAFETY);")
 edit('activity-session.js','function (Store, Editor, Hybrid) {','function (Store, Editor, Hybrid, Safety) {')
-edit('activity-session.js','    const next = Store.migrateState(state);','    Safety.validate(state);\n    const next = Store.migrateState(state);',2)
+edit('activity-session.js','    const next = Store.migrateState(state);','    Safety.validate(state);\n    const next = Store.migrateState(state);',1)
 # New version refuses silent import by older clients that do not understand the safety preference.
 edit('activity-session.js',"app: 'lifthub-web', version: 3","app: 'lifthub-web', version: 4")
 edit('activity-session.js','![1, 2, 3].includes(o.version)','![1, 2, 3, 4].includes(o.version)')
@@ -75,7 +76,7 @@ def replace(before,after,count=1):
  assert app.count(before)==count,(before[:100],app.count(before));app=app.replace(before,after)
 def function(name, new):
  global app
- start=app.index('  function '+name+'('); end=app.find('\n  function ',start+4)
+ start=app.index('  function '+name+'('); end=app.index('\n  // ---------- events ----------',start) if name=='importBackup' else app.find('\n  function ',start+4)
  # Functions are at the same indentation; comments between them are kept when provided.
  assert end>start,name
  app=app[:start]+new.rstrip()+'\n'+app[end:]
@@ -219,9 +220,12 @@ replace("rec[m] + '%'","(records().some(function(r){return r.muscle===m||(r.seco
 replace("'Target ' + SC.SETS_MIN", "'General guide, not a requirement: ' + SC.SETS_MIN") if "'Target ' + SC.SETS_MIN" in app else None
 replace("' + rec[m] + '%</span>","' + (records().some(function(r){return r.muscle===m||(r.secondary||'').includes(m);}) ? rec[m] + '% estimate' : 'Unknown') + '</span>") if "' + rec[m] + '%</span>" in app else None
 replace('Lift Hub web 2.10','Lift Hub web 2.11 candidate')
+replace("        var miss = useProgram(pt);", "        var miss = useProgram(pt); if (miss == null) return;")
+replace("toast('Backup saved')", "toast('Backup shared. Verify the saved file.')")
+replace("toast('Backup downloaded')", "toast('Backup download requested. Verify the file.')")
 p.write_text(app)
 # Shared hold survives a normal readiness update, disabling hybrid mode, and midnight.
-edit('hybrid-ui.js',"host.commit(Object.assign({},s,{settings:Object.assign({},s.settings,{hybridProfile:p})}));", "let next=Object.assign({},s,{settings:Object.assign({},s.settings,{hybridProfile:p})});if(p.readiness==='PAIN')next=root.LH_SAFETY.update(next,{hold:true});host.commit(next);")
+edit('hybrid-ui.js',"host.commit(Object.assign({},s,{settings:Object.assign({},s.settings,{hybridProfile:p})}));", "let next=Object.assign({},s,{settings:Object.assign({},s.settings,{hybridProfile:p})});if(p.readiness==='PAIN'||root.LH_SAFETY.held(s))next=root.LH_SAFETY.update(next,{hold:true});host.commit(next);")
 edit('hybrid-ui.js','days=H.plan(p,today,now,events);return',"days=H.plan(p,today,now,events);if(root.LH_SAFETY.held(s))days.forEach(d=>{d.code='REST';d.reasons=['Safety hold active across modes. Review it in Settings; the hold does not expire at midnight.'];});return")
 # Informational labels: keep the old numerical policy but never imply direct physiological measurement.
 # Only newly saved effort remains unknown. Historical default-8 ratings cannot be identified reliably.

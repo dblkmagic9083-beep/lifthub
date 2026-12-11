@@ -1,3 +1,9 @@
+# Safety/reliability candidate
+
+This branch is not a production release. Read docs/SAFETY_IMPLEMENTATION.md first.
+Web candidate 2.11 / cache lifthub-2.11.0; full backup format 4.
+Do not deploy or clear storage to test it. Existing histories and targets must survive.
+
 # Lift Hub website release handoff
 
 Snapshot: December 11, 2026. Read this and CLAUDE.md on main. Older instructions to use only the hybrid feature branch are superseded for the website.
