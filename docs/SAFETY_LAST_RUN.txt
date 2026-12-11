@@ -1,182 +1,102 @@
-Run 48823989200
-No deployment; blank verified commit means application changes were not committed.
-  duration_ms: 0.481808
-  type: 'test'
-  ...
-# Subtest: every HTML runtime script and stylesheet is present in the offline manifest
-ok 108 - every HTML runtime script and stylesheet is present in the offline manifest
-  ---
-  duration_ms: 3.343063
-  type: 'test'
-  ...
-# Subtest: valid legacy and new backups preserve every original field
-ok 109 - valid legacy and new backups preserve every original field
-  ---
-  duration_ms: 4.629081
-  type: 'test'
-  ...
-# Subtest: rejects missing workout items before a persistence write
-ok 110 - rejects missing workout items before a persistence write
-  ---
-  duration_ms: 0.461117
-  type: 'test'
-  ...
-# Subtest: rejects non-array workout items before a persistence write
-ok 111 - rejects non-array workout items before a persistence write
-  ---
-  duration_ms: 0.316909
-  type: 'test'
-  ...
-# Subtest: rejects non-object set before a persistence write
-ok 112 - rejects non-object set before a persistence write
-  ---
-  duration_ms: 1.499755
-  type: 'test'
-  ...
-# Subtest: rejects string repetition before a persistence write
-ok 113 - rejects string repetition before a persistence write
-  ---
-  duration_ms: 0.305532
-  type: 'test'
-  ...
-# Subtest: rejects fractional repetition before a persistence write
-ok 114 - rejects fractional repetition before a persistence write
-  ---
-  duration_ms: 0.206733
-  type: 'test'
-  ...
-# Subtest: rejects negative load before a persistence write
-ok 115 - rejects negative load before a persistence write
-  ---
-  duration_ms: 0.690443
-  type: 'test'
-  ...
-# Subtest: rejects invalid effort before a persistence write
-ok 116 - rejects invalid effort before a persistence write
-  ---
-  duration_ms: 0.18545
-  type: 'test'
-  ...
-# Subtest: rejects string completed flag before a persistence write
-ok 117 - rejects string completed flag before a persistence write
-  ---
-  duration_ms: 0.395817
-  type: 'test'
-  ...
-# Subtest: rejects duplicate workout ID before a persistence write
-ok 118 - rejects duplicate workout ID before a persistence write
-  ---
-  duration_ms: 0.556881
-  type: 'test'
-  ...
-# Subtest: rejects active ID already saved before a persistence write
-ok 119 - rejects active ID already saved before a persistence write
-  ---
-  duration_ms: 0.280653
-  type: 'test'
-  ...
-# Subtest: rejects invalid routine items before a persistence write
-ok 120 - rejects invalid routine items before a persistence write
-  ---
-  duration_ms: 0.201034
-  type: 'test'
-  ...
-# Subtest: rejects invalid routine target before a persistence write
-ok 121 - rejects invalid routine target before a persistence write
-  ---
-  duration_ms: 0.15886
-  type: 'test'
-  ...
-# Subtest: rejects invalid setting type before a persistence write
-ok 122 - rejects invalid setting type before a persistence write
-  ---
-  duration_ms: 0.145079
-  type: 'test'
-  ...
-# Subtest: rejects invalid goal before a persistence write
-ok 123 - rejects invalid goal before a persistence write
-  ---
-  duration_ms: 0.134854
-  type: 'test'
-  ...
-# Subtest: rejects invalid profile enum before a persistence write
-ok 124 - rejects invalid profile enum before a persistence write
-  ---
-  duration_ms: 0.192461
-  type: 'test'
-  ...
-# Subtest: rejects bad lock values before a persistence write
-ok 125 - rejects bad lock values before a persistence write
-  ---
-  duration_ms: 0.229386
-  type: 'test'
-  ...
-# Subtest: rejects invalid date before a persistence write
-ok 126 - rejects invalid date before a persistence write
-  ---
-  duration_ms: 0.173772
-  type: 'test'
-  ...
-# Subtest: rejects invalid safety version before a persistence write
-ok 127 - rejects invalid safety version before a persistence write
-  ---
-  duration_ms: 0.261194
-  type: 'test'
-  ...
-# Subtest: rejects invalid safety flag before a persistence write
-ok 128 - rejects invalid safety flag before a persistence write
-  ---
-  duration_ms: 0.195645
-  type: 'test'
-  ...
+Run 48824773349
+No deployment. Verified commit: NONE
 # Subtest: rejects negative duration before a persistence write
 ok 129 - rejects negative duration before a persistence write
   ---
-  duration_ms: 0.138218
+  duration_ms: 0.197361
   type: 'test'
   ...
 # Subtest: finite numeric checks reject Infinity and NaN in memory
 ok 130 - finite numeric checks reject Infinity and NaN in memory
   ---
-  duration_ms: 0.146481
+  duration_ms: 0.217681
   type: 'test'
   ...
 # Subtest: legacy pain is held even when its date expired or hybrid is disabled
 ok 131 - legacy pain is held even when its date expired or hybrid is disabled
   ---
-  duration_ms: 0.102605
+  duration_ms: 0.136197
   type: 'test'
   ...
 # Subtest: explicit latched hold survives a normal check-in and mode change
 ok 132 - explicit latched hold survives a normal check-in and mode change
   ---
-  duration_ms: 0.13239
+  duration_ms: 0.186362
   type: 'test'
   ...
 # Subtest: estimates default to off and require explicit preference
 ok 133 - estimates default to off and require explicit preference
   ---
-  duration_ms: 0.088153
+  duration_ms: 0.167745
   type: 'test'
   ...
 # Subtest: unreported effort is not changed by a round trip
 ok 134 - unreported effort is not changed by a round trip
   ---
-  duration_ms: 0.257619
+  duration_ms: 0.286289
   type: 'test'
   ...
 # Subtest: unknown extension fields are retained rather than removed
 ok 135 - unknown extension fields are retained rather than removed
   ---
-  duration_ms: 1.066801
+  duration_ms: 0.409452
   type: 'test'
   ...
 1..135
 # tests 135
 # suites 0
-# pass 134
-# fail 1
+# pass 135
+# fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 184.803841
+# duration_ms 306.257012
+66 passed
+PASS upper barbell uses a five pound step
+PASS lower barbell compound can use ten pounds
+PASS lower dumbbell lift does not inherit ten pound jumps
+PASS lower kettlebell lift uses handheld default
+PASS lower barbell falls back to five below ten percent
+PASS 10 to 15 pounds is blocked and a rep is added
+PASS rep bridge is bounded at two extra reps
+PASS fixed five reps never become six
+PASS fixed target progresses normally when eligible
+PASS partial baseline does not earn a weight increase
+PASS cap does not fabricate an intermediate weight
+PASS at equipment maximum adds a bounded rep
+PASS lower equipment cap is respected
+PASS smaller default step fits equipment cap
+PASS isolation lifts do not inherit lower compound jumps
+PASS exact ten percent increase is allowed
+PASS a jump over ten percent is blocked
+PASS handheld gear takes precedence over barbell tag
+PASS invalid numeric input is rejected
+PASS prescribe integration uses handheld progression
+PASS direct planned entry point is adapted
+PASS fixed routines preserve targets, note and input history
+PASS generated plans also receive new progression
+PASS partial logged baseline cannot trigger an increase
+PASS no profile and no history still means no invented start weight
+PASS return from break keeps existing reduction
+PASS hard effort does not earn a weight increase
+PASS two missed sessions preserve the existing reduction
+PASS easy mid-range session uses guarded progression
+PASS deload-aware reference behavior is preserved
+PASS adapter can be loaded twice without double increments
+PASS browser script attaches to LH before app.js
+32 progression tests passed (policy + real planning API)
+PASS: typed row draft survives a complete page reload
+PASS: checked-only partial result, distinct meters and unchanged lifting history
+PASS: storage failure retains edits and retry saves them
+PASS: Settings export/restore includes results and unfinished draft
+PASS: second tab cannot become a concurrent writer
+PASS: offline reload loads the activity editor and resumes saved input
+PASS: DEKA starts twenty ordered blank segments without inventing results
+PASS: no uncaught browser JavaScript exceptions
+PASS: separate opt-in hybrid setup leaves programs and global goals unchanged
+Error: Error: Missing control: [data-hybrid="start"]
+    at <anonymous>:1:87
+    at <anonymous>:1:161
+    at evaluate (/home/runner/work/lifthub/lifthub/test/hybrid-browser.cjs:47:38)
+    at async click (/home/runner/work/lifthub/lifthub/test/hybrid-browser.cjs:51:3)
+    at async main (/home/runner/work/lifthub/lifthub/test/hybrid-browser.cjs:101:3)
