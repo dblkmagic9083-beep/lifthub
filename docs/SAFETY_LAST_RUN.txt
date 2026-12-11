@@ -1,0 +1,182 @@
+Run 48823440432
+No deployment; blank verified commit means application changes were not committed.
+  duration_ms: 0.370702
+  type: 'test'
+  ...
+# Subtest: every HTML runtime script and stylesheet is present in the offline manifest
+ok 108 - every HTML runtime script and stylesheet is present in the offline manifest
+  ---
+  duration_ms: 1.75378
+  type: 'test'
+  ...
+# Subtest: valid legacy and new backups preserve every original field
+ok 109 - valid legacy and new backups preserve every original field
+  ---
+  duration_ms: 4.569293
+  type: 'test'
+  ...
+# Subtest: rejects missing workout items before a persistence write
+ok 110 - rejects missing workout items before a persistence write
+  ---
+  duration_ms: 0.502294
+  type: 'test'
+  ...
+# Subtest: rejects non-array workout items before a persistence write
+ok 111 - rejects non-array workout items before a persistence write
+  ---
+  duration_ms: 0.301912
+  type: 'test'
+  ...
+# Subtest: rejects non-object set before a persistence write
+ok 112 - rejects non-object set before a persistence write
+  ---
+  duration_ms: 0.182251
+  type: 'test'
+  ...
+# Subtest: rejects string repetition before a persistence write
+ok 113 - rejects string repetition before a persistence write
+  ---
+  duration_ms: 1.531058
+  type: 'test'
+  ...
+# Subtest: rejects fractional repetition before a persistence write
+ok 114 - rejects fractional repetition before a persistence write
+  ---
+  duration_ms: 0.274587
+  type: 'test'
+  ...
+# Subtest: rejects negative load before a persistence write
+ok 115 - rejects negative load before a persistence write
+  ---
+  duration_ms: 0.287092
+  type: 'test'
+  ...
+# Subtest: rejects invalid effort before a persistence write
+ok 116 - rejects invalid effort before a persistence write
+  ---
+  duration_ms: 0.208253
+  type: 'test'
+  ...
+# Subtest: rejects string completed flag before a persistence write
+ok 117 - rejects string completed flag before a persistence write
+  ---
+  duration_ms: 0.408829
+  type: 'test'
+  ...
+# Subtest: rejects duplicate workout ID before a persistence write
+ok 118 - rejects duplicate workout ID before a persistence write
+  ---
+  duration_ms: 0.620616
+  type: 'test'
+  ...
+# Subtest: rejects active ID already saved before a persistence write
+ok 119 - rejects active ID already saved before a persistence write
+  ---
+  duration_ms: 0.288751
+  type: 'test'
+  ...
+# Subtest: rejects invalid routine items before a persistence write
+ok 120 - rejects invalid routine items before a persistence write
+  ---
+  duration_ms: 0.239434
+  type: 'test'
+  ...
+# Subtest: rejects invalid routine target before a persistence write
+ok 121 - rejects invalid routine target before a persistence write
+  ---
+  duration_ms: 0.179634
+  type: 'test'
+  ...
+# Subtest: rejects invalid setting type before a persistence write
+ok 122 - rejects invalid setting type before a persistence write
+  ---
+  duration_ms: 0.178972
+  type: 'test'
+  ...
+# Subtest: rejects invalid goal before a persistence write
+ok 123 - rejects invalid goal before a persistence write
+  ---
+  duration_ms: 0.152498
+  type: 'test'
+  ...
+# Subtest: rejects invalid profile enum before a persistence write
+ok 124 - rejects invalid profile enum before a persistence write
+  ---
+  duration_ms: 0.146644
+  type: 'test'
+  ...
+# Subtest: rejects bad lock values before a persistence write
+ok 125 - rejects bad lock values before a persistence write
+  ---
+  duration_ms: 0.236807
+  type: 'test'
+  ...
+# Subtest: rejects invalid date before a persistence write
+ok 126 - rejects invalid date before a persistence write
+  ---
+  duration_ms: 0.188572
+  type: 'test'
+  ...
+# Subtest: rejects invalid safety version before a persistence write
+ok 127 - rejects invalid safety version before a persistence write
+  ---
+  duration_ms: 0.181155
+  type: 'test'
+  ...
+# Subtest: rejects invalid safety flag before a persistence write
+ok 128 - rejects invalid safety flag before a persistence write
+  ---
+  duration_ms: 0.158121
+  type: 'test'
+  ...
+# Subtest: rejects negative duration before a persistence write
+ok 129 - rejects negative duration before a persistence write
+  ---
+  duration_ms: 0.143268
+  type: 'test'
+  ...
+# Subtest: finite numeric checks reject Infinity and NaN in memory
+ok 130 - finite numeric checks reject Infinity and NaN in memory
+  ---
+  duration_ms: 0.189296
+  type: 'test'
+  ...
+# Subtest: legacy pain is held even when its date expired or hybrid is disabled
+ok 131 - legacy pain is held even when its date expired or hybrid is disabled
+  ---
+  duration_ms: 0.116667
+  type: 'test'
+  ...
+# Subtest: explicit latched hold survives a normal check-in and mode change
+ok 132 - explicit latched hold survives a normal check-in and mode change
+  ---
+  duration_ms: 0.155982
+  type: 'test'
+  ...
+# Subtest: estimates default to off and require explicit preference
+ok 133 - estimates default to off and require explicit preference
+  ---
+  duration_ms: 0.107233
+  type: 'test'
+  ...
+# Subtest: unreported effort is not changed by a round trip
+ok 134 - unreported effort is not changed by a round trip
+  ---
+  duration_ms: 0.271354
+  type: 'test'
+  ...
+# Subtest: unknown extension fields are retained rather than removed
+ok 135 - unknown extension fields are retained rather than removed
+  ---
+  duration_ms: 0.994694
+  type: 'test'
+  ...
+1..135
+# tests 135
+# suites 0
+# pass 127
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 234.185141
