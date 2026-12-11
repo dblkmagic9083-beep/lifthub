@@ -6,6 +6,8 @@ s=s.replace("if(p.readiness==='PAIN')next=root.LH_SAFETY.update(next,{hold:true}
 s=s.replace("const api=factory();if(typeof module", "const api=factory(typeof module==='object'&&module.exports?require('./seed.js'):root.LH_SEED);if(typeof module")
 s=s.replace(")(globalThis,function(){\n'use strict';", ")(globalThis,function(seed){\n'use strict';\nconst knownExercises=new Set(seed.exercises.map(e=>e.id));")
 s=s.replace("id(i.exId,'exercise ID');", "id(i.exId,'exercise ID');check(knownExercises.has(i.exId),'unknown exercise ID');")
+s=s.replace("arr(i.sets,'sets');i.sets.forEach(set);", "arr(i.sets,'sets');if(planned)check(i.sets.length>0,'plan item has no sets');i.sets.forEach(set);")
+s=s.replace("if(st.gear!=null)","if(own(st,'gear'))").replace("if(st.lifter!=null)","if(own(st,'lifter'))")
 anchor="p.write_text(app)\n# Shared hold"
 if anchor in s:
     addition='''replace("        var miss = useProgram(pt);", "        var miss = useProgram(pt); if (miss == null) return;")
@@ -15,13 +17,12 @@ p.write_text(app)
 # Shared hold'''
     s=s.replace(anchor,addition)
 p.write_text(s)
-# Earlier tests used intentionally abbreviated sentinel objects, not actual app-schema records.
-# Replace the fixture with realistic legacy data while retaining every preservation assertion.
+# Prior preservation tests used abbreviated sentinels, not actual app-format records.
+# Retain all assertions but supply the same real legacy shapes the app exports.
 p=Path('test/activity-editor.test.js');t=p.read_text()
 old="const state = () => ({ v: 1, settings: { name: 'Tester' }, workouts: [{ id: 'legacy', items: [] }], routines: [{ name: 'Existing', targets: [3, 8] }] });"
-if old in t:t=t.replace(old,"const state = () => require('./legacy-fixture.cjs')(require('../seed.js').exercises);")
+t=t.replace(old,"const state = () => require('./legacy-fixture.cjs')(require('../seed.js').exercises);")
 p.write_text(t)
+p=Path('test/hybrid.test.js');t=p.read_text().replace("routines:[{name:'Do not change',items:[]}]","routines:[{id:10001,name:'Do not change',items:[]}]");p.write_text(t)
 for p in Path('test').glob('*.cjs'):
     t=p.read_text().replace('Lift Hub web 2.10','Lift Hub web 2.11 candidate');p.write_text(t)
-# Preserve full failing-test context in the next diagnostic, not only a successful tail.
-p=Path('.github/workflows/safety-candidate.yml');t=p.read_text();t=t.replace('tail -n 180 safety-evidence/tests.txt','cat safety-evidence/tests.txt');p.write_text(t)
