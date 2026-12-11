@@ -1194,7 +1194,7 @@
     // A new version takes over in the background; reload once so the phone shows it right away (no second refresh needed).
     var hadSw = !!navigator.serviceWorker.controller, reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadSw && !reloaded && !S.active && !window.LH_ACTIVITY_UI.hasPending()) { reloaded = true; location.reload(); } });
-    navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () { });
+    navigator.serviceWorker.register('sw.js').then(function (r) { return r.update(); }).catch(function () { });
   }
   window.__LH = { state: function () { return S; }, render: render };
 })();
