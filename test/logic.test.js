@@ -89,7 +89,7 @@ t('supersets', () => {
 });
 t('inches', () => { assert.strictEqual(LH.parseInches(' 34.5'), 34.5); assert.strictEqual(LH.parseInches('0'), null); });
 const P = require('../programs.js');
-t('programs: 8 templates, every lift in seed, no repeats in a day', () => {
+t('programs: 9 templates, every lift in seed, no repeats in a day', () => {
   assert.strictEqual(P.length, 8);
   P.forEach(p => p.days.forEach(d => {
     d.items.forEach(i => { assert.ok(byName(i.ex), p.name + ': ' + i.ex); assert.ok(i.sets >= 1 && i.reps >= 1); });
