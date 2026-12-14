@@ -1,0 +1,13 @@
+Run 49375539153: FAILED, no repaired source pushed
+Auto-merging app.js
+CONFLICT (content): Merge conflict in app.js
+Auto-merging test/reconciliation.test.js
+Automatic merge failed; fix conflicts and then commit the result.
+Traceback (most recent call last):
+  File "/home/runner/work/lifthub/lifthub/tools/review_fix_20261214.py", line 18, in <module>
+    edit(app,'return Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter)','return !Safety.held(S) && Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter)')
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/lifthub/lifthub/tools/review_fix_20261214.py", line 7, in edit
+    if text.count(before)!=count: raise RuntimeError(f'{path}: changed anchor: {before[:90]!r}')
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: app.js: changed anchor: 'return Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter)'
