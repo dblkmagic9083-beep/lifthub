@@ -1004,10 +1004,10 @@
       case 'rSwapDo': rd.items[i].exId = +v; closeSheet(); render(); break;
       case 'rAdd': pickExercise('Add exercise', EX, 'rAddDo'); break;
       case 'rAddDo': rd.items.push({ exId: +v, sets: 3, reps: 10, note: '' }); closeSheet(); render(); break;
-      case 'rSave': putRoutine(rd.name, rd.items, rd.id); save(); toast('Routine saved'); rd = null; screen = null; render(); break;
+      case 'rSave': var prevR = S.routines; putRoutine(rd.name, rd.items, rd.id); if (save()) { toast('Routine saved'); rd = null; screen = null; render(); } else { S.routines = prevR; } break;
       case 'rSaveNew':
         var nn = prompt('Name for the new routine', rd.name + ' (mine)');
-        if (nn && nn.trim()) { putRoutine(nn, rd.items, null); save(); toast('Saved as ' + nn.trim()); rd = null; screen = null; render(); }
+        if (nn && nn.trim()) { var prevN = S.routines; putRoutine(nn, rd.items, null); if (save()) { toast('Saved as ' + nn.trim()); rd = null; screen = null; render(); } else { S.routines = prevN; } }
         break;
       case 'planSave':
         var pn = prompt('Name this routine', S.plan.dayName || 'My routine');
