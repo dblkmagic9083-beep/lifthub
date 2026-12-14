@@ -1,126 +1,106 @@
-Run 49376239479: FAILED, no repaired source pushed
+Run 49376505886: FAILED, no repaired source pushed
 Auto-merging app.js
 CONFLICT (content): Merge conflict in app.js
 Auto-merging test/reconciliation.test.js
 Automatic merge failed; fix conflicts and then commit the result.
 Applied focused web review fixes. Run all model/browser/upgrade tests before publication.
-[fix/reliable-saves-safety 0fe2477] Reconcile current main; fix independent save retries, atomic routine edits and held manual entry
-  ---
-  duration_ms: 0.307523
-  type: 'test'
-  ...
-# Subtest: rejects invalid routine items before a persistence write
-ok 120 - rejects invalid routine items before a persistence write
-  ---
-  duration_ms: 0.220222
-  type: 'test'
-  ...
-# Subtest: rejects invalid routine target before a persistence write
-ok 121 - rejects invalid routine target before a persistence write
-  ---
-  duration_ms: 0.204919
-  type: 'test'
-  ...
-# Subtest: rejects invalid setting type before a persistence write
-ok 122 - rejects invalid setting type before a persistence write
-  ---
-  duration_ms: 0.168915
+[fix/reliable-saves-safety 586abca] Reconcile current main; fix independent save retries, atomic routine edits and held manual entry
   type: 'test'
   ...
 # Subtest: rejects invalid goal before a persistence write
 ok 123 - rejects invalid goal before a persistence write
   ---
-  duration_ms: 0.153101
+  duration_ms: 0.16463
   type: 'test'
   ...
 # Subtest: rejects invalid profile enum before a persistence write
 ok 124 - rejects invalid profile enum before a persistence write
   ---
-  duration_ms: 0.142635
+  duration_ms: 0.115301
   type: 'test'
   ...
 # Subtest: rejects bad lock values before a persistence write
 ok 125 - rejects bad lock values before a persistence write
   ---
-  duration_ms: 0.21179
+  duration_ms: 0.15809
   type: 'test'
   ...
 # Subtest: rejects invalid date before a persistence write
 ok 126 - rejects invalid date before a persistence write
   ---
-  duration_ms: 0.160192
+  duration_ms: 0.178742
   type: 'test'
   ...
 # Subtest: rejects invalid safety version before a persistence write
 ok 127 - rejects invalid safety version before a persistence write
   ---
-  duration_ms: 0.200572
+  duration_ms: 0.185825
   type: 'test'
   ...
 # Subtest: rejects invalid safety flag before a persistence write
 ok 128 - rejects invalid safety flag before a persistence write
   ---
-  duration_ms: 0.156717
+  duration_ms: 0.193689
   type: 'test'
   ...
 # Subtest: rejects negative duration before a persistence write
 ok 129 - rejects negative duration before a persistence write
   ---
-  duration_ms: 0.13947
+  duration_ms: 0.175968
   type: 'test'
   ...
 # Subtest: finite numeric checks reject Infinity and NaN in memory
 ok 130 - finite numeric checks reject Infinity and NaN in memory
   ---
-  duration_ms: 0.187012
+  duration_ms: 0.202667
   type: 'test'
   ...
 # Subtest: legacy pain is held even when its date expired or hybrid is disabled
 ok 131 - legacy pain is held even when its date expired or hybrid is disabled
   ---
-  duration_ms: 0.116395
+  duration_ms: 0.09671
   type: 'test'
   ...
 # Subtest: explicit latched hold survives a normal check-in and mode change
 ok 132 - explicit latched hold survives a normal check-in and mode change
   ---
-  duration_ms: 0.188985
+  duration_ms: 0.122441
   type: 'test'
   ...
 # Subtest: estimates default to off and require explicit preference
 ok 133 - estimates default to off and require explicit preference
   ---
-  duration_ms: 0.106962
+  duration_ms: 0.082982
   type: 'test'
   ...
 # Subtest: unreported effort is not changed by a round trip
 ok 134 - unreported effort is not changed by a round trip
   ---
-  duration_ms: 1.058126
+  duration_ms: 0.869789
   type: 'test'
   ...
 # Subtest: unknown extension fields are retained rather than removed
 ok 135 - unknown extension fields are retained rather than removed
   ---
-  duration_ms: 0.407524
+  duration_ms: 0.352601
   type: 'test'
   ...
 # Subtest: rejects references absent from the exercise library
 ok 136 - rejects references absent from the exercise library
   ---
-  duration_ms: 0.162195
+  duration_ms: 0.134351
   type: 'test'
   ...
 # Subtest: rejects null required settings objects before replacing data
 ok 137 - rejects null required settings objects before replacing data
   ---
-  duration_ms: 0.217268
+  duration_ms: 0.14819
   type: 'test'
   ...
 # Subtest: rejects unrenderable empty planned-set lists
 ok 138 - rejects unrenderable empty planned-set lists
   ---
-  duration_ms: 0.160813
+  duration_ms: 0.109613
   type: 'test'
   ...
 1..138
@@ -131,7 +111,7 @@ ok 138 - rejects unrenderable empty planned-set lists
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 229.503606
+# duration_ms 227.254957
 66 passed
 PASS upper barbell uses a five pound step
 PASS lower barbell compound can use ten pounds
@@ -183,5 +163,25 @@ PASS: populated legacy records, fixed routines, settings and active lifting surv
 PASS: resumed lifting saves checked sets only, preserves old records and excludes warmup volume
 PASS: future-format import refuses to replace populated state
 PASS: both old and new full backups restore through the real Settings controls
-AssertionError [ERR_ASSERTION]: hybrid.js
-    at main (/home/runner/work/lifthub/lifthub/test/.legacy-upgrade-runtime.cjs:146:12)
+PASS: offline reload preserves migrated history and loads activity/hybrid runtime modules
+PASS: corrupt legacy storage is protected instead of silently reset
+PASS: no uncaught JavaScript errors in legacy migration/browser checks
+PASS: an interrupted deployment leaves the old active workout and stored records unchanged
+PASS: complete update waits; old UI can finish checked-only lifting without losing routines
+PASS: same-origin worker upgrade preserves populated history and leaves unrelated caches alone
+PASS: server errors cannot replace cached runtime modules or erase an activity draft
+PASS: upgraded app and raw activity draft reopen offline with no page JavaScript exceptions
+PASS: failed lifting finish retains the active session and never announces success
+PASS: failed timer save keeps results; retry writes exactly one workout and survives reload
+PASS: a saved restore is never mislabeled as not saved when screen refresh fails
+PASS: safety hold persists after reload and stops generated, hybrid and timed starts
+PASS: a hold still permits manual recording, without clearing the hold
+PASS: no uncaught errors in the safety/retry browser flow
+PASS: timer retry survives unrelated successful writes; result saved exactly once
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'Existing fixed 5x5'
+- 'Review latest draft'
+
+    at main (/home/runner/work/lifthub/lifthub/test/.review-regression-runtime.cjs:103:97)
