@@ -6,7 +6,12 @@ line = "edit(app,'return Safety.policy(S).estimates && LH.lifterComplete(S.setti
 assert source.count(line) == 1
 source = source.replace(line, "assert 'return !Safety.held(S) && Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter)' in Path(app).read_text(), 'Review changed lifter gate'")
 exec(compile(source, 'reviewed-web-patch-20261214', 'exec'))
-p = Path('test/legacy-upgrade-browser.cjs')
-t = p.read_text()
+p = Path('test/legacy-upgrade-browser.cjs');t = p.read_text()
 assert t.count('lifthub-2.11.0') == 1
 p.write_text(t.replace('lifthub-2.11.0', 'lifthub-2.11.1'))
+edit('app.js', '    var name = newName || rd.name;', "    var nameInput = document.getElementById('rName');\n    if (!newName && nameInput) rd.name = nameInput.value;\n    var name = newName || rd.name;")
+edit('app.js', "saveFailure(e, tSave, false, 'timer');", "saveFailure(e, function () {\n      if (timer !== T) { saveFailure(new Error('The timer changed. No replacement timer was saved by an old retry.'), null, false, 'timer'); return; }\n      tSave();\n    }, false, 'timer');")
+p = Path('test/review-regression-browser.cjs');t = p.read_text()
+anchor = "  const updated=(await snapshot()).routines;"
+assert t.count(anchor)==1
+p.write_text(t.replace(anchor,"  assert.equal(await evaluate('!!document.querySelector(\"[data-retry-operation=routine]\")'),false,await evaluate('document.querySelector(\"#saveFailure\")?.textContent'));\n"+anchor))
