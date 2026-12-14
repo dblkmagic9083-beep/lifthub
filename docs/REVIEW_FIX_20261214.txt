@@ -1,106 +1,108 @@
-Run 49376505886: FAILED, no repaired source pushed
+Run 49377069453: FAILED, no repaired source pushed
 Auto-merging app.js
 CONFLICT (content): Merge conflict in app.js
 Auto-merging test/reconciliation.test.js
 Automatic merge failed; fix conflicts and then commit the result.
 Applied focused web review fixes. Run all model/browser/upgrade tests before publication.
-[fix/reliable-saves-safety 586abca] Reconcile current main; fix independent save retries, atomic routine edits and held manual entry
+[fix/reliable-saves-safety b58f31b] Reconcile current main; fix independent save retries, atomic routine edits and held manual entry
+  ---
+  duration_ms: 0.203152
   type: 'test'
   ...
 # Subtest: rejects invalid goal before a persistence write
 ok 123 - rejects invalid goal before a persistence write
   ---
-  duration_ms: 0.16463
+  duration_ms: 0.16357
   type: 'test'
   ...
 # Subtest: rejects invalid profile enum before a persistence write
 ok 124 - rejects invalid profile enum before a persistence write
   ---
-  duration_ms: 0.115301
+  duration_ms: 0.190431
   type: 'test'
   ...
 # Subtest: rejects bad lock values before a persistence write
 ok 125 - rejects bad lock values before a persistence write
   ---
-  duration_ms: 0.15809
+  duration_ms: 0.263464
   type: 'test'
   ...
 # Subtest: rejects invalid date before a persistence write
 ok 126 - rejects invalid date before a persistence write
   ---
-  duration_ms: 0.178742
+  duration_ms: 0.200745
   type: 'test'
   ...
 # Subtest: rejects invalid safety version before a persistence write
 ok 127 - rejects invalid safety version before a persistence write
   ---
-  duration_ms: 0.185825
+  duration_ms: 0.236162
   type: 'test'
   ...
 # Subtest: rejects invalid safety flag before a persistence write
 ok 128 - rejects invalid safety flag before a persistence write
   ---
-  duration_ms: 0.193689
+  duration_ms: 0.222348
   type: 'test'
   ...
 # Subtest: rejects negative duration before a persistence write
 ok 129 - rejects negative duration before a persistence write
   ---
-  duration_ms: 0.175968
+  duration_ms: 0.215496
   type: 'test'
   ...
 # Subtest: finite numeric checks reject Infinity and NaN in memory
 ok 130 - finite numeric checks reject Infinity and NaN in memory
   ---
-  duration_ms: 0.202667
+  duration_ms: 0.217842
   type: 'test'
   ...
 # Subtest: legacy pain is held even when its date expired or hybrid is disabled
 ok 131 - legacy pain is held even when its date expired or hybrid is disabled
   ---
-  duration_ms: 0.09671
+  duration_ms: 0.136395
   type: 'test'
   ...
 # Subtest: explicit latched hold survives a normal check-in and mode change
 ok 132 - explicit latched hold survives a normal check-in and mode change
   ---
-  duration_ms: 0.122441
+  duration_ms: 0.22783
   type: 'test'
   ...
 # Subtest: estimates default to off and require explicit preference
 ok 133 - estimates default to off and require explicit preference
   ---
-  duration_ms: 0.082982
+  duration_ms: 0.178784
   type: 'test'
   ...
 # Subtest: unreported effort is not changed by a round trip
 ok 134 - unreported effort is not changed by a round trip
   ---
-  duration_ms: 0.869789
+  duration_ms: 1.27571
   type: 'test'
   ...
 # Subtest: unknown extension fields are retained rather than removed
 ok 135 - unknown extension fields are retained rather than removed
   ---
-  duration_ms: 0.352601
+  duration_ms: 0.645968
   type: 'test'
   ...
 # Subtest: rejects references absent from the exercise library
 ok 136 - rejects references absent from the exercise library
   ---
-  duration_ms: 0.134351
+  duration_ms: 0.199826
   type: 'test'
   ...
 # Subtest: rejects null required settings objects before replacing data
 ok 137 - rejects null required settings objects before replacing data
   ---
-  duration_ms: 0.14819
+  duration_ms: 0.254064
   type: 'test'
   ...
 # Subtest: rejects unrenderable empty planned-set lists
 ok 138 - rejects unrenderable empty planned-set lists
   ---
-  duration_ms: 0.109613
+  duration_ms: 0.208978
   type: 'test'
   ...
 1..138
@@ -111,7 +113,7 @@ ok 138 - rejects unrenderable empty planned-set lists
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 227.254957
+# duration_ms 257.380713
 66 passed
 PASS upper barbell uses a five pound step
 PASS lower barbell compound can use ten pounds
@@ -178,10 +180,8 @@ PASS: safety hold persists after reload and stops generated, hybrid and timed st
 PASS: a hold still permits manual recording, without clearing the hold
 PASS: no uncaught errors in the safety/retry browser flow
 PASS: timer retry survives unrelated successful writes; result saved exactly once
-AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-+ actual - expected
+AssertionError [ERR_ASSERTION]: NOT SAVED: storage.setItem is not a function Keep this window open. Your entries have not been discarded.Retry routine saveExport recoveryRecovery includes unsaved timer/routine input. It is a recovery file, not a normal importable backup.
 
-+ 'Existing fixed 5x5'
-- 'Review latest draft'
+true !== false
 
-    at main (/home/runner/work/lifthub/lifthub/test/.review-regression-runtime.cjs:103:97)
+    at main (/home/runner/work/lifthub/lifthub/test/.review-regression-runtime.cjs:103:10)
