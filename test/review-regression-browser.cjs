@@ -1,0 +1,53 @@
+
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),Module=require('node:module');
+const source=fs.readFileSync(path.join(__dirname,'activity-browser.cjs'),'utf8');
+const begin='  const original = await snapshot();',end='\n}\nmain().catch';
+if(source.split(begin).length!==2||source.split(end).length!==2)throw new Error('Browser harness changed');
+const checks=String.raw`
+  const fixture=require('./legacy-fixture.cjs')(require('../seed.js').exercises);fixture.active=null;
+  await evaluate('localStorage.setItem("lifthub.v1",'+JSON.stringify(JSON.stringify(fixture))+')');await reload();
+  assert.ok(require('../programs.js').some(p=>p.name==='Glute Focus Full Body (3d)'));
+  await click('[data-a="timer"]');await click('[data-a="tGo"]');await click('[data-a="tEnd"]');await fill('[data-tr="r"]','12');
+  const original=await snapshot();
+  await evaluate('window.__write=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error("Synthetic disk full")};');
+  await click('[data-a="tSave"]');await evaluate('Storage.prototype.setItem=window.__write;');
+  await click('[data-tab="settings"]');await fill('[data-in="name"]','Unrelated successful write');
+  assert.equal((await snapshot()).workouts.length,original.workouts.length);
+  assert.equal(await evaluate('!!document.querySelector("[data-retry-operation=timer]")'),true,'unrelated writes must retain the failed timer retry');
+  await click('[data-retry-operation="timer"]');assert.equal((await snapshot()).workouts.length,original.workouts.length+1);
+  await reload();assert.equal((await snapshot()).workouts.length,original.workouts.length+1);
+  console.log('PASS: timer retry survives unrelated successful writes; result saved exactly once');
+  await evaluate('window.__write=Storage.prototype.setItem;'); // Reload created a new browser realm.
+
+  await click('[data-tab="today"]');await click('[data-a="rEdit"]');await fill('#rName','Review draft');
+  const routineBefore=await evaluate('localStorage.getItem("lifthub.v1")');const routines=(await snapshot()).routines;
+  await evaluate('Storage.prototype.setItem=function(){throw new Error("Synthetic disk full")};');await click('[data-a="rSave"]');
+  assert.equal(await evaluate('localStorage.getItem("lifthub.v1")'),routineBefore);assert.deepEqual(await evaluate('window.__LH.state().routines'),routines);
+  await fill('#rName','Review latest draft');await evaluate('Storage.prototype.setItem=window.__write;');await click('[data-retry-operation="routine"]');
+  assert.equal(await evaluate('!!document.querySelector("[data-retry-operation=routine]")'),false,await evaluate('document.querySelector("#saveFailure")?.textContent'));
+  const updated=(await snapshot()).routines;assert.equal(updated.length,routines.length);assert.equal(updated.find(r=>r.id===routines[0].id)?.name,'Review latest draft');
+  assert.deepEqual(updated.find(r=>r.name==='Review latest draft').items,routines[0].items);
+  console.log('PASS: failed routine save changes neither persisted nor in-memory routines; retry uses latest draft');
+  await click('[data-tab="today"]');await click('[data-a="empty"]');await click('[data-a="addEx"]');await click('[data-a="doAdd"]');
+  const activeBefore=await evaluate('localStorage.getItem("lifthub.v1")');const active=(await snapshot()).active;
+  await evaluate('Storage.prototype.setItem=function(){throw new Error("Synthetic disk full")};');await click('[data-a="discard"]');
+  assert.equal(await evaluate('localStorage.getItem("lifthub.v1")'),activeBefore);assert.deepEqual(await evaluate('window.__LH.state().active'),active);
+  await evaluate('Storage.prototype.setItem=window.__write;');await click('[data-retry-operation="discard"]');assert.equal((await snapshot()).active,null);
+  console.log('PASS: failed discard retains the complete session; explicit retry discards only that session');
+  const held=await snapshot();held.settings.safety={version:1,hold:true,estimates:true};held.settings.lifter={sex:'MALE',exp:'NOVICE',bw:180,heightIn:70};
+  await evaluate('localStorage.setItem("lifthub.v1",'+JSON.stringify(JSON.stringify(held))+')');await reload();
+  await click('[data-a="empty"]');await click('[data-a="addEx"]');
+  const ex=require('../seed.js').exercises.find(e=>e.name==='Dumbbell Shoulder Press');assert.ok(ex);await click('[data-a="doAdd"][data-v="'+ex.id+'"]');
+  assert.equal(await evaluate('!!document.querySelector("[data-a=fill]")'),false);assert.equal(await evaluate('!!document.querySelector("[data-a=warm]")'),false);
+  let item=(await snapshot()).active.items[0];assert.equal(item.sets[0].w,null);assert.equal(item.sets[0].r,null);
+  await fill('[data-set="w"][data-j="0"]','25');await fill('[data-set="r"][data-j="0"]','6');await click('[data-a="addSet"]');
+  item=(await snapshot()).active.items[0];assert.equal(item.sets[1].w,null);assert.equal(item.sets[1].r,null);
+  await click('[data-a="check"][data-j="0"]');item=(await snapshot()).active.items[0];assert.equal(item.sets[1].w,null);assert.equal(item.sets[0].rpe,null);
+  assert.equal(await evaluate('LH_SAFETY.held(window.__LH.state())'),true);
+  console.log('PASS: a hold overrides opted-in estimates, warm-up suggestions and automatic set copying');
+  assert.equal(failures.length,0,JSON.stringify(failures));
+`;
+const filename=path.join(__dirname,'.review-regression-runtime.cjs'),runner=new Module(filename,module);
+runner.filename=filename;runner.paths=Module._nodeModulePaths(__dirname);
+runner._compile(source.slice(0,source.indexOf(begin))+checks+source.slice(source.indexOf(end)),filename);

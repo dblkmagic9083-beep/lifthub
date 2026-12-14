@@ -11,7 +11,7 @@
     'No gear': []
   };
   var WARMUP_REST = 45;
-  var Safety = window.LH_SAFETY, retrySave = null, saveError = "";
+  var Safety = window.LH_SAFETY, saveFailures = new Map();
 
   function defaults() {
     return {
@@ -45,12 +45,13 @@
     Object.keys(d).forEach(function (k) { if (S[k] === undefined) S[k] = d[k]; });
     Object.keys(d.settings).forEach(function (k) { if (S.settings[k] === undefined) S.settings[k] = d.settings[k]; });
   }
-  function persistState(next) {
+  function persistState(next, operation) {
     if (writesBlocked) throw new Error('Another tab changed the stored data. Close other tabs and reload before saving.');
     var normalized = window.LH_ACTIVITY_SESSION.normalize(next);
     expectedRaw = window.LH_ACTIVITY_SESSION.persist(localStorage, KEY, expectedRaw, normalized);
     S = normalized;
-    clearSaveFailure();
+    clearSaveFailure('state');
+    if (operation) clearSaveFailure(operation);
   }
   function save() {
     try { persistState(S); return true; }
@@ -197,12 +198,13 @@
   function routineNamed(n) { return S.routines.filter(function (r) { return r.name === n; })[0]; }
   function progRoutineName(t, d) { return t.name + ': ' + d.name; }
   function hasProgram(t) { return t.days.every(function (d) { return !!routineNamed(progRoutineName(t, d)); }); }
-  function putRoutine(name, items, replaceId) {
+  function putRoutine(name, items, replaceId, state) {
+    state = state || S;
     name = String(name || '').trim().slice(0, 60);
     if (!name || !items.length) return;
-    S.routines = S.routines.filter(function (r) { return r.id !== replaceId && r.name !== name; });
-    S.routines.push({ id: Date.now() + Math.floor(Math.random() * 1000), name: name, items: items.map(function (x) { return { exId: x.exId, sets: x.sets || 0, reps: x.reps || 0, note: x.note || '' }; }) });
-    S.routines.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+    state.routines = state.routines.filter(function (r) { return r.id !== replaceId && r.name !== name; });
+    state.routines.push({ id: Date.now() + Math.floor(Math.random() * 1000), name: name, items: items.map(function (x) { return { exId: x.exId, sets: x.sets || 0, reps: x.reps || 0, note: x.note || '' }; }) });
+    state.routines.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
   }
   function useProgram(t) {
     var missing = [];
@@ -289,6 +291,36 @@
     S.plan.items[i] = LH.planned(e, recs, S.settings.goal, avail(), Date.now(), lifter());
   }
 
+  function commitRoutineDraft(newName) {
+    if (!rd || !rd.items.length) return;
+    var editor = rd, next = JSON.parse(JSON.stringify(S));
+    var nameInput = document.getElementById('rName');
+    if (!newName && nameInput) rd.name = nameInput.value;
+    var name = newName || rd.name;
+    if (!String(name).trim()) { toast('Enter a routine name'); return; }
+    putRoutine(name, rd.items, newName ? null : rd.id, next);
+    if (!newName && rd.id != null) next.routines.find(function (r) { return r.name === String(name).trim().slice(0,60); }).id = rd.id;
+    try { persistState(next, 'routine'); }
+    catch (e) {
+      saveFailure(e, function () {
+        if (rd !== editor) {
+          saveFailure(new Error('The routine editor changed. Open the original draft before retrying; no routine was overwritten.'), null, false, 'routine'); return;
+        }
+        commitRoutineDraft(newName);
+      }, false, 'routine'); return;
+    }
+    rd = null; screen = null; toast('Routine saved'); render();
+  }
+  function discardWorkout(expectedId) {
+    if (!S.active || S.active.id !== expectedId) {
+      saveFailure(new Error('The active workout changed. The original discard was not applied to another session.'), null, false, 'discard'); return;
+    }
+    var next = JSON.parse(JSON.stringify(S)); next.active = null; next.restEnd = 0;
+    try { persistState(next, 'discard'); }
+    catch (e) { saveFailure(e, function () { discardWorkout(expectedId); }, false, 'discard'); return; }
+    clearSaveFailure('finish'); restEnd = 0; drawRest(); render();
+  }
+
   function newSets(item) {
     return item.sets.map(function (s) { return { w: s.w, r: s.r, rpe: null, done: false }; });
   }
@@ -302,7 +334,7 @@
     next.active = { id: Date.now(), start: Date.now(), items: items.map(function (it) {
       return { exId: it.exId, rest: it.rest, note: it.note, sets: newSets(it) };
     }) };
-    try { persistState(next); } catch (e) { saveFailure(e, function () { startWorkout(items); }); return; }
+    try { persistState(next, 'start'); } catch (e) { saveFailure(e, function () { startWorkout(items); }, false, 'start'); return; }
     tab = 'today'; render();
   }
 
@@ -313,6 +345,7 @@
     if (!save()) return;
   }
   function suggestion(it) {
+    if (Safety.held(S)) return null;
     var e = BY[it.exId];
     if (!e.gear.length) return null;
     if (records().some(function (r) { return r.exerciseId === e.id && (r.w || 0) > 0; })) return null;
@@ -324,19 +357,23 @@
     return ws.length ? Math.max.apply(null, ws.map(function (s) { return s.w; })) : (suggestion(it) || 0);
   }
   function warmupsAllowed(it) {
+    if (Safety.held(S)) return [];
     if (it.sets.some(function (s) { return s.warm; })) return [];
     if (it.sets.some(function (s) { return !s.warm && s.done; })) return [];
     return LH.warmupsFor(BY[it.exId], workingTop(it), S.settings.bar);
   }
-  function finishWorkout() {
-    if (!S.active) return;
+  function finishWorkout(expectedId) {
+    if (!S.active || (expectedId != null && S.active.id !== expectedId)) {
+      saveFailure(new Error('The active workout changed. No other session was finished.'), null, false, 'finish'); return;
+    }
+    expectedId = S.active.id;
     var next = JSON.parse(JSON.stringify(S)), w = next.active;
     w.items.forEach(function (it) { it.sets = it.sets.filter(function (s) { return s.done; }); });
     w.items = w.items.filter(function (it) { return it.sets.length; }); w.end = Date.now();
     var before = heroNow();
     if (w.items.length) next.workouts.push(w);
     next.active = null; next.plan = null; next.restEnd = 0;
-    try { persistState(next); } catch (e) { saveFailure(e, finishWorkout); return; }
+    try { persistState(next, 'finish'); } catch (e) { saveFailure(e, function () { finishWorkout(expectedId); }, false, 'finish'); return; }
     restEnd = 0; drawRest();
     if (!w.items.length) { toast('No checked sets, nothing saved'); render(); return; }
     var vol = 0; w.items.forEach(function (it) { vol += LH.volume(it.sets); });
@@ -469,7 +506,10 @@
     var note = LH.timerSummary(tSettings(), T.ex.length, T.ph) + (T.format === 'AMRAP' && T.amrap > 0 ? ', ' + T.amrap + ' rounds' : '');
     var before = heroNow(), next = JSON.parse(JSON.stringify(S));
     next.workouts.push({ id: Date.now(), start: T.start, end: Math.max(T.end || Date.now(), T.start + 60000), note: note, items: items });
-    try { persistState(next); } catch (e) { saveFailure(e, tSave); return; }
+    try { persistState(next, 'timer'); } catch (e) { saveFailure(e, function () {
+      if (timer !== T) { saveFailure(new Error('The timer changed. No replacement timer was saved by an old retry.'), null, false, 'timer'); return; }
+      tSave();
+    }, false, 'timer'); return; }
     timer = null; toast('Saved'); tab = 'history'; render(); xpReport(before);
   }
 
@@ -894,17 +934,29 @@
   }
 
 
-  function clearSaveFailure() {
-    retrySave = null; saveError = '';
-    var el = document.getElementById('saveFailure'); if (el) el.remove();
+  function clearSaveFailure(operation) {
+    saveFailures.delete(operation || 'state'); drawSaveFailures();
   }
-  function saveFailure(error, retry, committed) {
-    saveError = error.message || String(error); retrySave = retry;
+  function saveFailure(error, retry, committed, operation) {
+    var key = operation || 'state'; saveFailures.delete(key);
+    saveFailures.set(key, { message: error.message || String(error), retry: retry, committed: !!committed }); drawSaveFailures();
+  }
+  function drawSaveFailures() {
     var el = document.getElementById('saveFailure');
+    if (!saveFailures.size) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('section'); el.id = 'saveFailure'; el.className = 'card'; el.setAttribute('role','alert'); document.getElementById('view').before(el); }
-    el.replaceChildren();
-    var text = document.createElement('p'); text.textContent = (committed ? 'DATA RESTORED; SCREEN ERROR: ' : 'NOT SAVED: ') + saveError + (committed ? ' Do not import again; reload without clearing storage.' : ' Keep this window open. Your entries have not been discarded.'); el.appendChild(text);
-    if (retry) { var b = document.createElement('button'); b.textContent = 'Retry last save'; b.id = 'retryLastSave'; b.onclick = function () { var run = retrySave; if (run) run(); }; el.appendChild(b); }
+    el.replaceChildren(); var hasRetry = false;
+    Array.from(saveFailures.entries()).reverse().forEach(function (entry) {
+      var key = entry[0], failure = entry[1], text = document.createElement('p');
+      text.textContent = (failure.committed ? 'DATA RESTORED; SCREEN ERROR: ' : 'NOT SAVED: ') + failure.message +
+        (failure.committed ? ' Do not import again; reload without clearing storage.' : ' Keep this window open. Your entries have not been discarded.');
+      el.appendChild(text);
+      if (failure.retry) {
+        var b = document.createElement('button'); b.textContent = 'Retry ' + key + ' save'; b.dataset.retryOperation = key;
+        if (!hasRetry) { b.id = 'retryLastSave'; hasRetry = true; }
+        b.onclick = function () { var current = saveFailures.get(key); if (current && current.retry) current.retry(); }; el.appendChild(b);
+      }
+    });
     var out = document.createElement('button'); out.textContent = 'Export recovery'; out.id = 'exportRecovery'; out.onclick = function () {
       var payload = { app:'lifthub-recovery', version:1, data:window.LH_ACTIVITY_UI.snapshot(S), legacyTimer:timer, routineDraft:rd };
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})); a.download = 'LiftHub-recovery.json';
@@ -1000,10 +1052,10 @@
         // An older backup cannot silently dismiss a currently active concern.
         if (Safety.held(S)) d = Safety.update(d, { hold: true });
         if (!confirm('Replace lifting history, activity history and unfinished drafts with this backup (' + d.workouts.length + ' workouts)?')) return;
-        persistState(d); committed = true; load(); window.LH_ACTIVITY_UI.reset(); restEnd = 0;
+        persistState(d, 'restore'); committed = true; load(); window.LH_ACTIVITY_UI.reset(); restEnd = 0;
         toast('Restored ' + S.workouts.length + ' workouts and ' + S.activityLog.sessions.length + ' activities'); render();
       } catch (e) {
-        saveFailure(new Error((committed ? 'Data was restored, but the screen could not refresh. Reload without clearing storage. ' : 'Restore refused; stored records were not replaced. ') + e.message), null, committed);
+        saveFailure(new Error((committed ? 'Data was restored, but the screen could not refresh. Reload without clearing storage. ' : 'Restore refused; stored records were not replaced. ') + e.message), null, committed, 'restore');
       }
     };
     r.readAsText(file);
@@ -1069,10 +1121,10 @@
       case 'rSwapDo': rd.items[i].exId = +v; closeSheet(); render(); break;
       case 'rAdd': pickExercise('Add exercise', EX, 'rAddDo'); break;
       case 'rAddDo': rd.items.push({ exId: +v, sets: 3, reps: 10, note: '' }); closeSheet(); render(); break;
-      case 'rSave': putRoutine(rd.name, rd.items, rd.id); if (!save()) return; toast('Routine saved'); rd = null; screen = null; render(); break;
+      case 'rSave': commitRoutineDraft(); break;
       case 'rSaveNew':
         var nn = prompt('Name for the new routine', rd.name + ' (mine)');
-        if (nn && nn.trim()) { putRoutine(nn, rd.items, null); if (!save()) return; toast('Saved as ' + nn.trim()); rd = null; screen = null; render(); }
+        if (nn && nn.trim()) commitRoutineDraft(nn.trim());
         break;
       case 'planSave':
         var pn = prompt('Name this routine', S.plan.dayName || 'My routine');
@@ -1116,20 +1168,22 @@
           // Superset: go straight to the next lift; rest comes after the last one in the group.
           if (!LH.restAfter(S.active.items, i)) stopRest();
           else startRest(s.warm ? WARMUP_REST : it.rest);
-          for (var k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done && it.sets[k].w == null && !it.sets[k].warm && !s.warm) it.sets[k].w = s.w;
+          for (var k = j + 1; !Safety.held(S) && k < it.sets.length; k++) if (!it.sets[k].done && it.sets[k].w == null && !it.sets[k].warm && !s.warm) it.sets[k].w = s.w;
         } else s.done = false;
         if (!save()) return; render(); break;
       case 'eff': it.sets[j].rpe = LH.nextEffort(it.sets[j].rpe); if (!save()) return; render(); break;
       case 'fill':
+        if (!allowPrescription()) break;
         var g = suggestion(it);
         it.sets.forEach(function (x) { if (!x.done && !x.warm && !(x.w > 0)) x.w = g; });
         if (!save()) return; render(); break;
       case 'warm':
+        if (!allowPrescription()) break;
         var plan = warmupsAllowed(it);
         it.sets = plan.map(function (p) { return { w: p.w, r: p.r, rpe: null, done: false, warm: true }; }).concat(it.sets);
         if (!save()) return; render(); break;
       case 'addSet':
-        var last = it.sets.filter(function (x) { return !x.warm; }).pop();
+        var last = Safety.held(S) ? null : it.sets.filter(function (x) { return !x.warm; }).pop();
         it.sets.push({ w: last ? last.w : null, r: last ? last.r : null, rpe: null, done: false }); if (!save()) return; render(); break;
       case 'rmSet':
         for (var q = it.sets.length - 1; q >= 0; q--) if (!it.sets[q].done) { it.sets.splice(q, 1); break; }
@@ -1148,7 +1202,7 @@
       case 'finish':
         var cnt = 0; S.active.items.forEach(function (x) { cnt += x.sets.filter(function (s) { return s.done; }).length; });
         if (confirm('Finish and save ' + cnt + ' checked set' + (cnt === 1 ? '' : 's') + '?')) finishWorkout(); break;
-      case 'discard': if (confirm('Discard this workout? Nothing is saved.')) { S.active = null; stopRest(); if (!save()) return; render(); } break;
+      case 'discard': if (S.active && confirm('Discard this workout? Nothing is saved.')) discardWorkout(S.active.id); break;
       case 'ssToggle': toggleSuperset(i); if (!save()) return; render(); break;
       case 'noteEdit': noteSheet(+v); break;
       case 'noteSave': S.notes[+v] = ($('#noteIn').value || '').trim().slice(0, 120); if (!S.notes[+v]) delete S.notes[+v]; if (!save()) return; closeSheet(); render(); break;

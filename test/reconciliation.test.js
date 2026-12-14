@@ -9,7 +9,7 @@ const Session = require('../activity-session.js');
 const Seed = require('../seed.js');
 const fixture = () => require('./legacy-fixture.cjs')(Seed.exercises);
 const ROOT = path.resolve(__dirname, '..');
-const MAIN = '0c22e99b3c5df114218d69ffe9103df1945bd556';
+const MAIN = '811b646a9f89c08ad6fa63c930077b20580f6b87';
 
 function unchanged(actual, expected) {
   for (const key of Object.keys(expected)) assert.deepEqual(actual[key], expected[key], key);
@@ -79,5 +79,5 @@ test('every HTML runtime script and stylesheet is present in the offline manifes
     assert.ok(fs.existsSync(path.join(ROOT, name)), name + ' missing on disk');
   }
   for (const name of context.FILES) if (name !== './') assert.ok(fs.existsSync(path.join(ROOT, name)), name);
-  assert.equal(context.VERSION, 'lifthub-2.11.0');
+  assert.equal(context.VERSION, 'lifthub-2.11.1');
 });
