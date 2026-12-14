@@ -14,4 +14,8 @@ edit('app.js', "saveFailure(e, tSave, false, 'timer');", "saveFailure(e, functio
 p = Path('test/review-regression-browser.cjs');t = p.read_text()
 anchor = "  const updated=(await snapshot()).routines;"
 assert t.count(anchor)==1
-p.write_text(t.replace(anchor,"  assert.equal(await evaluate('!!document.querySelector(\"[data-retry-operation=routine]\")'),false,await evaluate('document.querySelector(\"#saveFailure\")?.textContent'));\n"+anchor))
+t=t.replace(anchor,"  assert.equal(await evaluate('!!document.querySelector(\"[data-retry-operation=routine]\")'),false,await evaluate('document.querySelector(\"#saveFailure\")?.textContent'));\n"+anchor)
+anchor="  console.log('PASS: timer retry survives unrelated successful writes; result saved exactly once');"
+assert t.count(anchor)==1
+t=t.replace(anchor,anchor+"\n  await evaluate('window.__write=Storage.prototype.setItem;'); // Reload created a new browser realm.\n")
+p.write_text(t)
