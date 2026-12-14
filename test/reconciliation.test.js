@@ -9,7 +9,7 @@ const Session = require('../activity-session.js');
 const Seed = require('../seed.js');
 const fixture = () => require('./legacy-fixture.cjs')(Seed.exercises);
 const ROOT = path.resolve(__dirname, '..');
-const MAIN = '0c22e99b3c5df114218d69ffe9103df1945bd556';
+const MAIN = '7dca13922cfb2812f9a5f53db0ad87658b88060c';
 
 function unchanged(actual, expected) {
   for (const key of Object.keys(expected)) assert.deepEqual(actual[key], expected[key], key);

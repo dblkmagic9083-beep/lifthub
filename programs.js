@@ -1106,6 +1106,178 @@ var LH_PROGRAMS = [
     ]
    }
   ]
+ },
+ {
+   "level": "Intermediate",
+   "name": "Glute Focus Full Body (3d)",
+   "blurb": "Glute-led full-body plan: heavy lower days, then high-rep tone day. Every day trains upper body and core too.",
+   "days": [
+     {
+       "name": "Day 1: Heavy Glutes + Legs",
+       "items": [
+         {
+           "ex": "Hip Thrust",
+           "sets": 5,
+           "reps": 5,
+           "note": "Heavy. Add weight when all 5x5 are done."
+         },
+         {
+           "ex": "Barbell Back Squat",
+           "sets": 3,
+           "reps": 6,
+           "note": ""
+         },
+         {
+           "ex": "Romanian Deadlift",
+           "sets": 3,
+           "reps": 8,
+           "note": ""
+         },
+         {
+           "ex": "Bulgarian Split Squat",
+           "sets": 3,
+           "reps": 8,
+           "note": "Per leg."
+         },
+         {
+           "ex": "Cable Pull-Through",
+           "sets": 3,
+           "reps": 12,
+           "note": ""
+         },
+         {
+           "ex": "Lat Pulldown",
+           "sets": 3,
+           "reps": 10,
+           "note": ""
+         },
+         {
+           "ex": "Dumbbell Shoulder Press",
+           "sets": 3,
+           "reps": 10,
+           "note": ""
+         },
+         {
+           "ex": "Cable Crunch",
+           "sets": 3,
+           "reps": 12,
+           "note": ""
+         }
+       ]
+     },
+     {
+       "name": "Day 2: Glute Burn + Upper Tone",
+       "items": [
+         {
+           "ex": "Hip Thrust",
+           "sets": 4,
+           "reps": 15,
+           "note": "Light. 2-second pause at the top."
+         },
+         {
+           "ex": "Sumo Deadlift",
+           "sets": 3,
+           "reps": 15,
+           "note": "Dumbbell or light barbell."
+         },
+         {
+           "ex": "Cable Glute Kickback",
+           "sets": 3,
+           "reps": 20,
+           "note": "Per leg."
+         },
+         {
+           "ex": "Single-Leg Glute Bridge",
+           "sets": 3,
+           "reps": 15,
+           "note": "Per leg."
+         },
+         {
+           "ex": "Leg Press",
+           "sets": 3,
+           "reps": 20,
+           "note": "High foot placement."
+         },
+         {
+           "ex": "Push-Up",
+           "sets": 3,
+           "reps": 12,
+           "note": ""
+         },
+         {
+           "ex": "Dumbbell Row",
+           "sets": 3,
+           "reps": 12,
+           "note": "Per arm."
+         },
+         {
+           "ex": "Lateral Raise",
+           "sets": 3,
+           "reps": 15,
+           "note": ""
+         },
+         {
+           "ex": "Dead Bug",
+           "sets": 3,
+           "reps": 12,
+           "note": ""
+         }
+       ]
+     },
+     {
+       "name": "Day 3: Heavy Hinge + Full Body",
+       "items": [
+         {
+           "ex": "Trap Bar Deadlift",
+           "sets": 4,
+           "reps": 5,
+           "note": ""
+         },
+         {
+           "ex": "Walking Lunge",
+           "sets": 3,
+           "reps": 10,
+           "note": "Per leg."
+         },
+         {
+           "ex": "Single-Leg Glute Bridge",
+           "sets": 3,
+           "reps": 8,
+           "note": "Per leg. Heavy, add a dumbbell."
+         },
+         {
+           "ex": "Incline Dumbbell Press",
+           "sets": 3,
+           "reps": 8,
+           "note": ""
+         },
+         {
+           "ex": "Chest-Supported Dumbbell Row",
+           "sets": 3,
+           "reps": 10,
+           "note": ""
+         },
+         {
+           "ex": "Arnold Press",
+           "sets": 3,
+           "reps": 10,
+           "note": ""
+         },
+         {
+           "ex": "Triceps Pushdown",
+           "sets": 2,
+           "reps": 12,
+           "note": ""
+         },
+         {
+           "ex": "Farmer's Carry",
+           "sets": 3,
+           "reps": 40,
+           "note": "Meters."
+         }
+       ]
+     }
+   ]
  }
 ];
 if (typeof module !== 'undefined') module.exports = LH_PROGRAMS;
