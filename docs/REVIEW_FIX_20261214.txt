@@ -1,13 +1,187 @@
-Run 49375539153: FAILED, no repaired source pushed
+Run 49376239479: FAILED, no repaired source pushed
 Auto-merging app.js
 CONFLICT (content): Merge conflict in app.js
 Auto-merging test/reconciliation.test.js
 Automatic merge failed; fix conflicts and then commit the result.
-Traceback (most recent call last):
-  File "/home/runner/work/lifthub/lifthub/tools/review_fix_20261214.py", line 18, in <module>
-    edit(app,'return Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter)','return !Safety.held(S) && Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter)')
-    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/lifthub/lifthub/tools/review_fix_20261214.py", line 7, in edit
-    if text.count(before)!=count: raise RuntimeError(f'{path}: changed anchor: {before[:90]!r}')
-                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-RuntimeError: app.js: changed anchor: 'return Safety.policy(S).estimates && LH.lifterComplete(S.settings.lifter)'
+Applied focused web review fixes. Run all model/browser/upgrade tests before publication.
+[fix/reliable-saves-safety 0fe2477] Reconcile current main; fix independent save retries, atomic routine edits and held manual entry
+  ---
+  duration_ms: 0.307523
+  type: 'test'
+  ...
+# Subtest: rejects invalid routine items before a persistence write
+ok 120 - rejects invalid routine items before a persistence write
+  ---
+  duration_ms: 0.220222
+  type: 'test'
+  ...
+# Subtest: rejects invalid routine target before a persistence write
+ok 121 - rejects invalid routine target before a persistence write
+  ---
+  duration_ms: 0.204919
+  type: 'test'
+  ...
+# Subtest: rejects invalid setting type before a persistence write
+ok 122 - rejects invalid setting type before a persistence write
+  ---
+  duration_ms: 0.168915
+  type: 'test'
+  ...
+# Subtest: rejects invalid goal before a persistence write
+ok 123 - rejects invalid goal before a persistence write
+  ---
+  duration_ms: 0.153101
+  type: 'test'
+  ...
+# Subtest: rejects invalid profile enum before a persistence write
+ok 124 - rejects invalid profile enum before a persistence write
+  ---
+  duration_ms: 0.142635
+  type: 'test'
+  ...
+# Subtest: rejects bad lock values before a persistence write
+ok 125 - rejects bad lock values before a persistence write
+  ---
+  duration_ms: 0.21179
+  type: 'test'
+  ...
+# Subtest: rejects invalid date before a persistence write
+ok 126 - rejects invalid date before a persistence write
+  ---
+  duration_ms: 0.160192
+  type: 'test'
+  ...
+# Subtest: rejects invalid safety version before a persistence write
+ok 127 - rejects invalid safety version before a persistence write
+  ---
+  duration_ms: 0.200572
+  type: 'test'
+  ...
+# Subtest: rejects invalid safety flag before a persistence write
+ok 128 - rejects invalid safety flag before a persistence write
+  ---
+  duration_ms: 0.156717
+  type: 'test'
+  ...
+# Subtest: rejects negative duration before a persistence write
+ok 129 - rejects negative duration before a persistence write
+  ---
+  duration_ms: 0.13947
+  type: 'test'
+  ...
+# Subtest: finite numeric checks reject Infinity and NaN in memory
+ok 130 - finite numeric checks reject Infinity and NaN in memory
+  ---
+  duration_ms: 0.187012
+  type: 'test'
+  ...
+# Subtest: legacy pain is held even when its date expired or hybrid is disabled
+ok 131 - legacy pain is held even when its date expired or hybrid is disabled
+  ---
+  duration_ms: 0.116395
+  type: 'test'
+  ...
+# Subtest: explicit latched hold survives a normal check-in and mode change
+ok 132 - explicit latched hold survives a normal check-in and mode change
+  ---
+  duration_ms: 0.188985
+  type: 'test'
+  ...
+# Subtest: estimates default to off and require explicit preference
+ok 133 - estimates default to off and require explicit preference
+  ---
+  duration_ms: 0.106962
+  type: 'test'
+  ...
+# Subtest: unreported effort is not changed by a round trip
+ok 134 - unreported effort is not changed by a round trip
+  ---
+  duration_ms: 1.058126
+  type: 'test'
+  ...
+# Subtest: unknown extension fields are retained rather than removed
+ok 135 - unknown extension fields are retained rather than removed
+  ---
+  duration_ms: 0.407524
+  type: 'test'
+  ...
+# Subtest: rejects references absent from the exercise library
+ok 136 - rejects references absent from the exercise library
+  ---
+  duration_ms: 0.162195
+  type: 'test'
+  ...
+# Subtest: rejects null required settings objects before replacing data
+ok 137 - rejects null required settings objects before replacing data
+  ---
+  duration_ms: 0.217268
+  type: 'test'
+  ...
+# Subtest: rejects unrenderable empty planned-set lists
+ok 138 - rejects unrenderable empty planned-set lists
+  ---
+  duration_ms: 0.160813
+  type: 'test'
+  ...
+1..138
+# tests 138
+# suites 0
+# pass 138
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 229.503606
+66 passed
+PASS upper barbell uses a five pound step
+PASS lower barbell compound can use ten pounds
+PASS lower dumbbell lift does not inherit ten pound jumps
+PASS lower kettlebell lift uses handheld default
+PASS lower barbell falls back to five below ten percent
+PASS 10 to 15 pounds is blocked and a rep is added
+PASS rep bridge is bounded at two extra reps
+PASS fixed five reps never become six
+PASS fixed target progresses normally when eligible
+PASS partial baseline does not earn a weight increase
+PASS cap does not fabricate an intermediate weight
+PASS at equipment maximum adds a bounded rep
+PASS lower equipment cap is respected
+PASS smaller default step fits equipment cap
+PASS isolation lifts do not inherit lower compound jumps
+PASS exact ten percent increase is allowed
+PASS a jump over ten percent is blocked
+PASS handheld gear takes precedence over barbell tag
+PASS invalid numeric input is rejected
+PASS prescribe integration uses handheld progression
+PASS direct planned entry point is adapted
+PASS fixed routines preserve targets, note and input history
+PASS generated plans also receive new progression
+PASS partial logged baseline cannot trigger an increase
+PASS no profile and no history still means no invented start weight
+PASS return from break keeps existing reduction
+PASS hard effort does not earn a weight increase
+PASS two missed sessions preserve the existing reduction
+PASS easy mid-range session uses guarded progression
+PASS deload-aware reference behavior is preserved
+PASS adapter can be loaded twice without double increments
+PASS browser script attaches to LH before app.js
+32 progression tests passed (policy + real planning API)
+PASS: typed row draft survives a complete page reload
+PASS: checked-only partial result, distinct meters and unchanged lifting history
+PASS: storage failure retains edits and retry saves them
+PASS: Settings export/restore includes results and unfinished draft
+PASS: second tab cannot become a concurrent writer
+PASS: offline reload loads the activity editor and resumes saved input
+PASS: DEKA starts twenty ordered blank segments without inventing results
+PASS: no uncaught browser JavaScript exceptions
+PASS: separate opt-in hybrid setup leaves programs and global goals unchanged
+PASS: normal check-in retains pain hold until explicit review and clearance
+PASS: readiness reduces or stops work; failed start cannot invent an active session
+PASS: a real logged ruck changes the next day lower-body prescription
+PASS: full backup/restore and offline reload preserve hybrid settings with no browser exceptions
+PASS: populated legacy records, fixed routines, settings and active lifting survive reload/migration
+PASS: resumed lifting saves checked sets only, preserves old records and excludes warmup volume
+PASS: future-format import refuses to replace populated state
+PASS: both old and new full backups restore through the real Settings controls
+AssertionError [ERR_ASSERTION]: hybrid.js
+    at main (/home/runner/work/lifthub/lifthub/test/.legacy-upgrade-runtime.cjs:146:12)
