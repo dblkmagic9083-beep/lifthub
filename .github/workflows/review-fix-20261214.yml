@@ -1,0 +1,94 @@
+name: Reviewed web repair 20261214
+on:
+  push:
+    branches: [fix/reliable-saves-safety]
+    paths: ['tools/review_fix_20261214.py', '.github/workflows/review-fix-20261214.yml']
+permissions:
+  contents: write
+concurrency:
+  group: reviewed-web-repair
+  cancel-in-progress: false
+jobs:
+  repair:
+    if: github.ref == 'refs/heads/fix/reliable-saves-safety'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconcile the reviewed main and apply focused source fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/review-evidence
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          test "$(git rev-parse origin/main)" = '811b646a9f89c08ad6fa63c930077b20580f6b87'
+          {
+            git merge --no-commit --no-ff 811b646a9f89c08ad6fa63c930077b20580f6b87 || {
+              python3 - <<'PY'
+          import subprocess
+          paths=subprocess.check_output(['git','diff','--name-only','--diff-filter=U'],text=True).splitlines()
+          assert paths and set(paths)<= {'app.js','test/reconciliation.test.js'}, paths
+          for path in paths:
+              subprocess.run(['git','checkout','--ours','--',path],check=True)
+              subprocess.run(['git','add','--',path],check=True)
+          PY
+            }
+            python3 tools/review_fix_20261214.py
+            git add app.js sw.js test .github/workflows/safety-candidate.yml
+            git commit -m 'Reconcile current main; fix independent save retries, atomic routine edits and held manual entry'
+            git rev-parse HEAD > /tmp/review-evidence/source.txt
+          } 2>&1 | tee /tmp/review-evidence/prepare.txt
+      - name: Test the exact repaired source
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            for f in *.js test/*.cjs test/*.test.js; do node --check "$f"; done
+            node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js
+            node test/logic.test.js
+            node test/progression.test.js
+            node test/activity-browser.cjs
+            node test/hybrid-browser.cjs
+            node test/legacy-upgrade-browser.cjs
+            node test/service-worker-upgrade-browser.cjs
+            node test/safety-browser.cjs
+            node test/review-regression-browser.cjs
+            git diff --exit-code -- '*.js' '*.html' '*.css' test
+          } 2>&1 | tee /tmp/review-evidence/tests.txt
+      - name: Push tested candidate only, never main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin fix/reliable-saves-safety
+          test "$(git rev-parse origin/fix/reliable-saves-safety)" = "$GITHUB_SHA"
+          mkdir -p docs
+          { echo "Run $GITHUB_RUN_ID: PASSED"; echo "Tested source: $(cat /tmp/review-evidence/source.txt)"; echo 'No deployment. Synthetic data only.'; tail -n 180 /tmp/review-evidence/tests.txt; } > docs/REVIEW_FIX_20261214.txt
+          git add docs/REVIEW_FIX_20261214.txt
+          git commit -m 'Record successful focused web review verification'
+          git push origin HEAD:refs/heads/fix/reliable-saves-safety
+      - name: Retain failure diagnosis without publishing untested source
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge --abort 2>/dev/null || true
+          git reset --hard "$GITHUB_SHA"
+          git fetch origin fix/reliable-saves-safety
+          test "$(git rev-parse origin/fix/reliable-saves-safety)" = "$GITHUB_SHA"
+          mkdir -p docs
+          { echo "Run $GITHUB_RUN_ID: FAILED, no repaired source pushed"; cat /tmp/review-evidence/prepare.txt 2>/dev/null || true; tail -n 180 /tmp/review-evidence/tests.txt 2>/dev/null || true; } > docs/REVIEW_FIX_20261214.txt
+          git add docs/REVIEW_FIX_20261214.txt
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record focused web review failure without publishing unverified code'
+          git push origin HEAD:refs/heads/fix/reliable-saves-safety
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reviewed-web-repair-${{ github.run_id }}
+          path: /tmp/review-evidence/
+# One-time owner-authorized maintenance on the existing draft branch. No main writes, deployment, or private records.
