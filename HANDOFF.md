@@ -1,47 +1,46 @@
-# Lift Hub safety/reliability handoff
+# Lift Hub review and repair handoff
 
-Snapshot: December 11, 2026. Read on fix/reliable-saves-safety, draft PR #13. GitHub is source of truth.
+Snapshot: December 14, 2026. Read this and CLAUDE.md on fix/reliable-saves-safety (draft PR #13).
+GitHub is source of truth. This candidate is NOT merged or deployed.
 
-## Current status
-The first safety/reliability implementation pass is complete and tested on an isolated branch. It is not merged or deployed.
-Production main at the review baseline is 079b1f992c324ee7e8df6ab288c947b02ffd0c9a (web 2.10). Do not repeat old claims that hybrid remains unmerged; PR #11 was already released. This PR is the later safety work.
+## Current source and reconciliation
+Reviewed main 811b646a9f89c08ad6fa63c930077b20580f6b87 was merged INTO the safety branch. The Glute Focus Full Body (3d) template, nine-template tests, exercise-order fix and routine-save failure protections were retained. Main was not rewritten. PR #13 reported mergeable after reconciliation; refresh refs before further changes.
+Tested runtime/test commit: 4dc32b4331aa95cc14edb97aed962aa06293dda9.
+Verified run: https://github.com/dblkmagic9083-beep/lifthub/actions/runs/49378304149.
+Readable results: docs/REVIEW_FIX_20261214.txt. Earlier safety evidence remains in docs/SAFETY_VERIFICATION.md and docs/SAFETY_LAST_RUN.txt.
+The following documentation/CI cleanup changes no application/test source. One-time repair workflow/script were removed. Normal CI is read-only and tests committed code.
 
-Verified application/test source: de18e9249bb74b302eb44854abbf8be86b69ced3.
-Verification run: https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48826657583.
-Subsequent handoff/CI cleanup changes documentation and workflow only, not runtime source.
+## Repairs in this review
+- Independent failed-save operations: a successful settings or other state write cannot dismiss an unsaved timer/routine/finish result and its retry. Recovery export remains separate from normal backup import.
+- Routine edits commit a candidate copy. Storage failures leave both persisted and in-memory routine lists unchanged and keep the editor open. Retry reads the current draft; existing routine IDs/targets are retained on edits. A changed editor is not overwritten by a stale retry.
+- Workout discard is transactional at snapshot level. A failed write retains the active session. Finish/discard retries are bound to the original workout identity, and timer retries are bound to the original timer object.
+- An active safety hold suppresses warm-up/load-fill suggestions and prevents previous-set or next-set automatic load/repetition copying. Manual factual entry and saving already-performed work remain available. Existing lifter estimate hold gating is retained, not re-created.
+- The prior pass's strict nested backup validation, honest post-restore feedback, persistent pain hold, optional starting estimates and unknown effort behavior remain.
 
-## What changed
-1. Workbook-style nested backup validation was added for actual workout/item/set/routine/settings structures, IDs, references, dates, finite values and flags. Invalid incoming data is refused before persistent replacement. Valid legacy records and unknown extension metadata are preserved.
-2. Workout finish and timer save operate on candidate copies; they only clear inputs and show success after persistence. Failed legacy writes stop success paths, show persistent retry and allow raw recovery export. A rendering failure after import reports that restoration succeeded, rather than claiming nothing changed.
-3. A versioned shared safety hold applies across generated plans, saved-program prescriptions, hybrid starts and timed starts. Pain reports latch it. Normal readiness, midnight, disabling hybrid and old-backup restore cannot silently clear it. Explicit review is required. Manual logs and saving completed work remain possible.
-4. Unreported new effort stays unknown. Starting-load estimates are optional and default off. Recovery numbers are labeled as lifting-fatigue heuristics, with unknown input called out. Historical effort values cannot reliably be distinguished from old defaults and are not rewritten.
+## Verification observed
+138 model/validation tests, 66 legacy logic checks and 32 progression checks passed (236 checks).
+Six Chromium flows passed: activities, hybrid, populated legacy upgrade/backup, actual service-worker upgrade, safety failure/retry, and new review regressions.
+New regressions cover unrelated successful writes after timer failure, exact-one retry saves/reload, routine rollback/latest draft/targets, discard rollback, and held manual entry with estimates enabled.
+Tests use synthetic records. They do not establish physical iPhone/Safari behavior, the owner's browser profile, or medical safety certification.
 
-## Versions and compatibility
-Candidate UI label: Lift Hub web 2.11 candidate. Offline cache: lifthub-2.11.0.
-State key: lifthub.v1. New optional settings.safety: {version:1,hold:boolean,estimates:boolean}.
-Full backup format 4 accepts 1-4 and preserves an existing hold during an older backup restore. Old production format-3 clients refuse new format-4 backups. Preview and raw-recovery identities remain distinct from normal importable backups.
-No database reset, browser-storage clear, accounts/server, dependency addition or personal-data upload.
+## Data boundaries
+Visible label: Lift Hub web 2.11 candidate. Cache: lifthub-2.11.1, not published.
+Normal state key remains lifthub.v1. Full backup format 4 accepts 1-4; no schema reset or personal-data access.
+An older format-3 production client cannot import format-4 backups. Never relabel files or clear browser storage.
+Preserve pounds, checked-only work, excluded warm-ups and existing routines/history. No new dependencies, accounts or server.
+Android and web histories do not automatically sync. Keep private device/signing information out of this public repository.
 
-## Actual verification
-138 model/validation tests + 66 legacy logic checks + 32 progression checks = 236 automated checks, all passed.
-Five Chromium flows passed: activity logging, hybrid behavior, populated legacy migration/restore, actual service-worker upgrade, and new safety/failure/retry behavior.
-New browser checks inject failed writes, retry without duplicating history, verify unknown effort, enforce shared hold across reload and modes, retain manual-only entry, and distinguish a post-restore rendering failure from a rejected restore.
-All data is synthetic. This is not physical iPhone/Safari or the owner's actual browser profile. See docs/SAFETY_VERIFICATION.md for test-maintenance details and exact scope.
+## Limits and next work
+This review is not completion of every audit item. Old timer results still use lifting-set storage; distance/calories must use the typed activity logger. Legacy name-based units, including the carry note in the retained Glute template, have not been silently converted.
+Per-movement restrictions, medically safe substitutions, calibrated activity-purpose workload, program-specific volume, curated demos, UI simplification, durable follow-along timers, race blocks/taper and full Glute template parity remain separate work.
+Before release: review the reconciled PR, review version identity, run physical browser acceptance when available, and obtain production approval. Do not restore a backup merely to activate a new interface. No deployment occurred during this review.
 
-## Companion Android
-WorkoutLog PR #12 implements the corresponding safeguards on the existing unreleased hybrid branch. Its compile/emulator evidence and signing status belong in the private Android repository. No Android APK is released by web work. Android and web records do not automatically sync.
+## Companion
+Android PR #12 carries corresponding retry/manual-hold repairs on its unreleased candidate branch. Consult its private HANDOFF for actual current test and signing status; do not infer an APK release from web checks.
+Every shared product behavior must remain consistent across both apps, even when release dates differ.
 
-## Next release steps
-Review PR #13, confirm website backup and physical browser behavior, and explicitly promote the tested web candidate. Do not clear storage or restore a backup merely to activate an update. A production label/cache change is a runtime change and requires validation. Do not overwrite the old RC1 preview.
-Android promotion still requires resolving its existing signing/upgrade constraints separately. The user's home-PC availability must not block suitable GitHub coding/testing.
-
-## Remaining product work
-Per-movement restrictions and movement-specific alternatives; program-specific volume guidance; corrected old-timer measurement types; activity-purpose/intensity classification; curated demos; simplified Today flow; automatic follow-along conditioning, resumable timing and race blocks/taper. These are not secretly finished by a shared hold or a logger.
-
-## Reproduce
-Node 22, Chromium and full Git history, no new npm packages:
-
-```sh
+## Checks
+Node 22, Chromium and full git history, no new npm packages:
 node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js
 node test/logic.test.js
 node test/progression.test.js
@@ -50,6 +49,6 @@ node test/hybrid-browser.cjs
 node test/legacy-upgrade-browser.cjs
 node test/service-worker-upgrade-browser.cjs
 node test/safety-browser.cjs
-```
+node test/review-regression-browser.cjs
 
-CI now validates these committed files without generating application code or pushing bot edits. Historical one-shot patch scripts should not be run against current code. Preserve weights in pounds, checked-only results, warm-up exclusion, old routine targets and history. Every shared feature belongs in both apps.
+Previous root handoffs are archived under docs/history/*before-review-fix-2026-12-14.md. Historical source-generation scripts are not normal build commands.

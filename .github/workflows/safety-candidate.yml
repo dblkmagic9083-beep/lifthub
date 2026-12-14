@@ -22,13 +22,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test the committed source without rewriting application files
+      - name: Test committed source without rewriting application files
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p safety-evidence
           {
-            for f in *.js test/safety*.js test/safety*.cjs; do node --check "$f"; done
+            for f in *.js test/*.cjs test/*.test.js; do node --check "$f"; done
             node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js
             node test/logic.test.js
             node test/progression.test.js
@@ -37,6 +37,7 @@ jobs:
             node test/legacy-upgrade-browser.cjs
             node test/service-worker-upgrade-browser.cjs
             node test/safety-browser.cjs
+            node test/review-regression-browser.cjs
           } 2>&1 | tee safety-evidence/tests.txt
           git diff --exit-code -- '*.js' '*.html' '*.css' test
       - name: Check summary
