@@ -1,19 +1,18 @@
-# Lift Hub: reviewed safety candidate
+# Lift Hub: web 2.11 is live
 
-December 14, 2026. Read HANDOFF.md and docs/REVIEW_FIX_20261214.txt.
-Branch fix/reliable-saves-safety / draft PR #13. NOT deployed.
-Reviewed main 811b646a9f89c08ad6fa63c930077b20580f6b87 is reconciled into this branch; keep its nine program templates and exercise-order fixes.
-Runtime/test source 4dc32b4331aa95cc14edb97aed962aa06293dda9 passed run 49378304149:
-138 model checks + 66 legacy checks + 32 progression checks and six Chromium suites.
-Documentation/CI cleanup does not change that tested source. Physical iPhone/Safari is still unverified.
+December 15, 2026. GitHub main is the source of truth. Read HANDOFF.md next.
 
-This review repairs independent retry retention, atomic routine edits/discards, identity-bound retries and held-manual set copying/warm-up behavior. The previous safety/backups pass remains intact.
-State key lifthub.v1; backup format 4 accepts 1-4; candidate UI 2.11; cache lifthub-2.11.1.
-No production deployment, Android update, personal records, storage reset or new dependency was involved.
-Normal CI tests committed source with contents:read. Do not rerun historical code-generation scripts.
+- Website: https://dblkmagic9083-beep.github.io/lifthub/
+- Settings label: Lift Hub web 2.11. Offline cache: `lifthub-2.11.2`. State key: `lifthub.v1`. Backup format 4 accepts 1-4.
+- PR #16 released PR #13 (reliable saves, backup validation, safety hold) plus the Explosive Athlete template. There are 10 templates.
+- Merging to main publishes the site through GitHub Pages. Get the owner's approval first.
 
-Preserve routines, IDs, targets/history, pounds, checked-only work, excluded warm-ups and optional estimates.
-A safety hold is a user-controlled safeguard, not medical clearance; factual manual logging remains available.
-Old timer units/analytics and the retained Glute template's carry note remain a known issue, not completed typed-activity integration. See HANDOFF for the other deferred audit items.
-Every shared behavior belongs in both apps. Keep private signing/device information out of this public repo.
-Do not merge/publish without release approval or claim device tests from Chromium checks. Never clear storage to force an update.
+## Rules
+- Any change to a runtime file needs a new `VERSION` in `sw.js`, or installed apps keep the old files. Update the tests that assert it.
+- `test/reconciliation.test.js` pins `logic.js` and `test/logic.test.js` to a commit. Re-pin when either changes, and never squash-merge that branch.
+- Preserve routines, IDs, targets, history, pounds, checked-only work, excluded warm-ups and opt-in estimates.
+- Never clear browser storage or reset data as a fix. No new dependencies, accounts or servers without approval.
+- A safety hold is user-controlled, not medical clearance. Manual logging stays available.
+- Every shared feature belongs in both apps. Keep private signing, device and health information out of this public repo.
+- Do not claim physical-device results from Chromium checks. Do not rerun the historical source-generation scripts in `tools/`.
+- The owner wants a handoff on GitHub at the end of every piece of workout app work.

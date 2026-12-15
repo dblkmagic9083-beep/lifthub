@@ -1,6 +1,6 @@
 # Handoff: Explosive Athlete routine
 
-December 15, 2026. Base: main at 811b646. **Status: specified, NOT implemented.** This change adds only this document.
+December 15, 2026. **Status: released on web in 2.11 (PR #16). Android is still a draft.** The sections below are the original spec; see HANDOFF.md for current state.
 Read CLAUDE.md and HANDOFF.md first; their rules still apply.
 
 ## 1. Goal
