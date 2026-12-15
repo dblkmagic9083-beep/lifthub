@@ -38,6 +38,7 @@ jobs:
             node test/service-worker-upgrade-browser.cjs
             node test/safety-browser.cjs
             node test/review-regression-browser.cjs
+            node test/programs-browser.cjs
           } 2>&1 | tee safety-evidence/tests.txt
           git diff --exit-code -- '*.js' '*.html' '*.css' test
       - name: Check summary
