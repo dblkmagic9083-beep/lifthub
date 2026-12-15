@@ -1278,6 +1278,142 @@ var LH_PROGRAMS = [
        ]
      }
    ]
+ },
+ {
+  "level": "Intermediate",
+  "name": "Explosive Athlete Full Body (3d)",
+  "blurb": "Power first, strength second, core and carries last. Move every rep fast and stop a set when speed drops.",
+  "days": [
+   {
+    "name": "Day 1: Lower Power",
+    "items": [
+     {
+      "ex": "Box Jump",
+      "sets": 4,
+      "reps": 3,
+      "note": "Low box. Full reset each rep. Step down, never jump down."
+     },
+     {
+      "ex": "Trap Bar Deadlift",
+      "sets": 5,
+      "reps": 3,
+      "note": "Moderate weight, fast off the floor. Rest 2-3 min."
+     },
+     {
+      "ex": "Kettlebell Swing",
+      "sets": 4,
+      "reps": 10,
+      "note": "Snap the hips. Stop when speed drops."
+     },
+     {
+      "ex": "Bulgarian Split Squat",
+      "sets": 3,
+      "reps": 6,
+      "note": "Per leg. Drive up fast, lower under control."
+     },
+     {
+      "ex": "Sled Push (lengths)",
+      "sets": 4,
+      "reps": 2,
+      "note": "Hard and fast. Rest 90 sec."
+     },
+     {
+      "ex": "Pallof Press",
+      "sets": 3,
+      "reps": 10,
+      "note": "Per side."
+     }
+    ]
+   },
+   {
+    "name": "Day 2: Upper Power",
+    "items": [
+     {
+      "ex": "Med Ball Rotational Throw",
+      "sets": 4,
+      "reps": 4,
+      "note": "Per side. Max effort every throw."
+     },
+     {
+      "ex": "Push Press",
+      "sets": 5,
+      "reps": 3,
+      "note": "Dip and drive. Rest 2 min."
+     },
+     {
+      "ex": "Pull-Up",
+      "sets": 4,
+      "reps": 5,
+      "note": "Pull fast, lower slow."
+     },
+     {
+      "ex": "Landmine Press",
+      "sets": 3,
+      "reps": 6,
+      "note": "Per arm. Explosive press."
+     },
+     {
+      "ex": "Dumbbell Pullover",
+      "sets": 3,
+      "reps": 10,
+      "note": "Cross-bench, hips held level with the bench. Lower slow."
+     },
+     {
+      "ex": "Farmer's Carry",
+      "sets": 3,
+      "reps": 40,
+      "note": "Meters. Heavy."
+     }
+    ]
+   },
+   {
+    "name": "Day 3: Full-Body Power",
+    "items": [
+     {
+      "ex": "Medicine Ball Slam",
+      "sets": 4,
+      "reps": 5,
+      "note": "Max effort every slam."
+     },
+     {
+      "ex": "Dumbbell Snatch",
+      "sets": 5,
+      "reps": 3,
+      "note": "Per arm. Rest 90 sec."
+     },
+     {
+      "ex": "Hip Thrust",
+      "sets": 4,
+      "reps": 5,
+      "note": "Fast up, 1-second squeeze, slow down."
+     },
+     {
+      "ex": "Kettlebell Clean and Press",
+      "sets": 3,
+      "reps": 5,
+      "note": "Per arm."
+     },
+     {
+      "ex": "Landmine Row",
+      "sets": 3,
+      "reps": 8,
+      "note": ""
+     },
+     {
+      "ex": "Battle Rope Waves",
+      "sets": 4,
+      "reps": 20,
+      "note": "All out. Rest 60-90 sec."
+     },
+     {
+      "ex": "Dead Bug",
+      "sets": 3,
+      "reps": 10,
+      "note": "Per side."
+     }
+    ]
+   }
+  ]
  }
 ];
 if (typeof module !== 'undefined') module.exports = LH_PROGRAMS;

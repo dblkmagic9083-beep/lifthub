@@ -1,68 +1,54 @@
-# Lift Hub website release handoff
+# Lift Hub review and repair handoff
 
-Snapshot: December 11, 2026. Read this and CLAUDE.md on main. Older instructions to use only the hybrid feature branch are superseded for the website.
+Snapshot: December 14, 2026. Read this and CLAUDE.md on fix/reliable-saves-safety (draft PR #13).
+GitHub is source of truth. This candidate is NOT merged or deployed.
 
-## 1. Current state
-The owner approved proceeding with the website independently of Android signing. Web PR #11 is MERGED and the production site was verified LIVE.
+## Current source and reconciliation
+Reviewed main 811b646a9f89c08ad6fa63c930077b20580f6b87 was merged INTO the safety branch. The Glute Focus Full Body (3d) template, nine-template tests, exercise-order fix and routine-save failure protections were retained. Main was not rewritten. PR #13 reported mergeable after reconciliation; refresh refs before further changes.
+Tested runtime/test commit: 4dc32b4331aa95cc14edb97aed962aa06293dda9.
+Verified run: https://github.com/dblkmagic9083-beep/lifthub/actions/runs/49378304149.
+Readable results: docs/REVIEW_FIX_20261214.txt. Earlier safety evidence remains in docs/SAFETY_VERIFICATION.md and docs/SAFETY_LAST_RUN.txt.
+The following documentation/CI cleanup changes no application/test source. One-time repair workflow/script were removed. Normal CI is read-only and tests committed code.
 
-- Site: https://dblkmagic9083-beep.github.io/lifthub/
-- Visible version: Lift Hub web 2.10; service-worker cache: lifthub-2.10.1.
-- Approved source: 161450482a6c2370c499afd68236ef771a9a2b1f.
-- Merge: bb426ee97345417432a103d32a91102d602a5b24.
-- Fully tested application source: c089b3a2a6e6939850573ff43d8507840f665cc1.
-- Upgrade checks: https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48802941992 (success).
-- Deployment/live checks: https://github.com/dblkmagic9083-beep/lifthub/actions/runs/48803409857 (success).
-- Full public-file hashes and report: https://github.com/dblkmagic9083-beep/lifthub/pull/11#issuecomment-7623758055.
-- Physical iPhone/Safari: NOT TESTED. Mobile-size Chromium is not a physical iPhone.
+## Repairs in this review
+- Independent failed-save operations: a successful settings or other state write cannot dismiss an unsaved timer/routine/finish result and its retry. Recovery export remains separate from normal backup import.
+- Routine edits commit a candidate copy. Storage failures leave both persisted and in-memory routine lists unchanged and keep the editor open. Retry reads the current draft; existing routine IDs/targets are retained on edits. A changed editor is not overwritten by a stale retry.
+- Workout discard is transactional at snapshot level. A failed write retains the active session. Finish/discard retries are bound to the original workout identity, and timer retries are bound to the original timer object.
+- An active safety hold suppresses warm-up/load-fill suggestions and prevents previous-set or next-set automatic load/repetition copying. Manual factual entry and saving already-performed work remain available. Existing lifter estimate hold gating is retained, not re-created.
+- The prior pass's strict nested backup validation, honest post-restore feedback, persistent pain hold, optional starting estimates and unknown effort behavior remain.
 
-The post-release handoff/CI cleanup changes no runtime files. The old RC1 isolated preview remains unchanged and predates the final release.
+## Verification observed
+138 model/validation tests, 66 legacy logic checks and 32 progression checks passed (236 checks).
+Six Chromium flows passed: activities, hybrid, populated legacy upgrade/backup, actual service-worker upgrade, safety failure/retry, and new review regressions.
+New regressions cover unrelated successful writes after timer failure, exact-one retry saves/reload, routine rollback/latest draft/targets, discard rollback, and held manual entry with estimates enabled.
+Tests use synthetic records. They do not establish physical iPhone/Safari behavior, the owner's browser profile, or medical safety certification.
 
-## 2. What is live
-Typed run/walk, ruck, row, ski, carry, sled, air-bike, hang and repetition-station records. Meters/yards/miles, seconds, repetitions, machine calories and pounds are separate. Only checked segments save; partial results stay partial. Raw drafts, activity history and full backups are connected to the UI.
+## Data boundaries
+Visible label: Lift Hub web 2.11 candidate. Cache: lifthub-2.11.1, not published.
+Normal state key remains lifthub.v1. Full backup format 4 accepts 1-4; no schema reset or personal-data access.
+An older format-3 production client cannot import format-4 backups. Never relabel files or clear browser storage.
+Preserve pounds, checked-only work, excluded warm-ups and existing routines/history. No new dependencies, accounts or server.
+Android and web histories do not automatically sync. Keep private device/signing information out of this public repository.
 
-DEKA FIT remains an adult reference template with twenty ordered segments and blank actuals/loads, not official judging or automatic division-load certification.
+## Limits and next work
+This review is not completion of every audit item. Old timer results still use lifting-set storage; distance/calories must use the typed activity logger. Legacy name-based units, including the carry note in the retained Glute template, have not been silently converted.
+Per-movement restrictions, medically safe substitutions, calibrated activity-purpose workload, program-specific volume, curated demos, UI simplification, durable follow-along timers, race blocks/taper and full Glute template parity remain separate work.
+Before release: review the reconciled PR, review version identity, run physical browser acceptance when available, and obtain production approval. Do not restore a backup merely to activate a new interface. No deployment occurred during this review.
 
-Today -> Hybrid physique planner is separate and opt-in: 3-6 weekdays, 30-90 minutes, independent FIVE_WEEK/STEADY periodization, EASY/RUCK/EMOM preference and optional event countdown. Actual recorded work and date-expiring readiness can reduce sets or replace conflicting work. Original baseline set targets still control load progression; reduced sessions do not earn artificial increases. Existing routines/global programming and lifting records are preserved.
+## Companion
+Android PR #12 carries corresponding retry/manual-hold repairs on its unreleased candidate branch. Consult its private HANDOFF for actual current test and signing status; do not infer an APK release from web checks.
+Every shared product behavior must remain consistent across both apps, even when release dates differ.
 
-Normal web state key: lifthub.v1. Full backup format 3 accepts formats 1-3. Preview backup identity remains separate and is refused by production. Android app data and website history do not automatically sync.
-
-## 3. Release defects fixed
-The former worker immediately activated and deleted all other caches on the origin. The release worker waits for old clients to close, precaches a complete runtime, serves its own coherent cached runtime, and deletes only versioned Lift Hub caches. It does not clear user storage.
-
-A deliberately injected HTTP 503 exposed an actual unhandled r.update() promise. app.js now returns it into the existing catch. The strict zero-page-exception assertion remains; failures were not filtered away.
-
-The cache name was already reserved by the unreleased candidate; this is its first production publication. Any later runtime change must use a new cache version and update relevant tests.
-
-## 4. Verification actually performed
-Model/activity/editor/hybrid/reconciliation, legacy lifting and progression suites passed, along with four Chromium suites. Synthetic populated history, saved routine targets, unfinished lifting, checked-only saves, excluded warmup volume, old/new backup restore, unsupported/corrupt-data protection, storage failure/retry, writer locking and offline behavior are covered.
-
-The new service-worker suite boots the actual former production code at the same /lifthub/ origin, interrupts installation, verifies old work remains usable, completes the update, preserves unrelated caches, then reopens a raw activity draft under server errors and offline. A 390x844 Chromium viewport and screenshots are recorded; this is not physical Safari validation.
-
-After merge, the existing Pages branch build was explicitly requested. All 23 public runtime files matched the approved source by SHA-256 at 2026-12-11T14:33:26.103Z. The actual public URL then passed a fresh isolated browser flow: Settings version, hybrid setup, 500-meter row logging distinct from lifting reps and offline reopen. No owner records or private backup were used.
-
-## 5. Owner steps
-Finish or save existing work, close all Lift Hub tabs/installed windows and reopen the same site/profile. Verify Settings shows web 2.10, then use Today -> Hybrid physique planner or Activities / DEKA / Ruck. Never clear storage to force an update. Keep website exports private; the completed Android ZIP backup is not a website backup. Do not restore a backup simply to activate the new interface.
-
-## 6. Next development
-Follow-along conditioning in both apps: equipment-aware EMOM movements, explicit work/rest targets, typed results and resumable session/segment timing. Then race-specific preparation and tapering. These are not included in this release. No automatic ruck-load progression, GPS, nutrition system, certified scoring or form checker was added. Existing global recovery and legacy timer analytics remain unchanged.
-
-Android's implementation/release state is maintained in the private WorkoutLog repository. Its signing and physical upgrade checks are separate. No Android application, key, install or history was modified by this website release.
-
-## 7. Reproduce automated checks
-Node 22, Chromium and full Git history; no new npm packages:
-
-```sh
-node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js
+## Checks
+Node 22, Chromium and full git history, no new npm packages:
+node --test test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js
 node test/logic.test.js
 node test/progression.test.js
 node test/activity-browser.cjs
 node test/hybrid-browser.cjs
 node test/legacy-upgrade-browser.cjs
 node test/service-worker-upgrade-browser.cjs
-# Uses the real deployed URL in a disposable profile with synthetic data only:
-node test/live-site-browser.cjs
-```
+node test/safety-browser.cjs
+node test/review-regression-browser.cjs
 
-Keep pounds, checked-only work, excluded warmups, explicit migrations, backward-compatible imports and existing routine targets. No destructive resets, new accounts/server or unapproved dependencies. Every new product feature goes into both apps. GitHub-first work does not require the owner's home PC.
-
-Prior root handoffs are archived in docs/history/CLAUDE-before-web-release-2026-12-11.md and docs/history/HANDOFF-before-web-release-2026-12-11.md. Architecture details remain in docs/history/CLAUDE-phase3.md.
+Previous root handoffs are archived under docs/history/*before-review-fix-2026-12-14.md. Historical source-generation scripts are not normal build commands.

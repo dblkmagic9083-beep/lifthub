@@ -9,7 +9,7 @@ const Session = require('../activity-session.js');
 const Seed = require('../seed.js');
 const fixture = () => require('./legacy-fixture.cjs')(Seed.exercises);
 const ROOT = path.resolve(__dirname, '..');
-const MAIN = '7dca13922cfb2812f9a5f53db0ad87658b88060c';
+const MAIN = 'b36f4262e0f83f95a8a718593508a030ddedc731';
 
 function unchanged(actual, expected) {
   for (const key of Object.keys(expected)) assert.deepEqual(actual[key], expected[key], key);
@@ -38,7 +38,7 @@ test('legacy version-1 full backup preserves records, fixed targets and unfinish
 });
 test('new full backup round-trips legacy data without changing its meaning', () => {
   const old = fixture(), backup = Session.backup(old);
-  assert.equal(JSON.parse(backup).version, 3);
+  assert.equal(JSON.parse(backup).version, 4);
   unchanged(Session.restore(backup), old);
 });
 test('migration writes are additive and retain the original storage key', () => {
@@ -79,5 +79,5 @@ test('every HTML runtime script and stylesheet is present in the offline manifes
     assert.ok(fs.existsSync(path.join(ROOT, name)), name + ' missing on disk');
   }
   for (const name of context.FILES) if (name !== './') assert.ok(fs.existsSync(path.join(ROOT, name)), name);
-  assert.equal(context.VERSION, 'lifthub-2.10.1');
+  assert.equal(context.VERSION, 'lifthub-2.11.2');
 });

@@ -5,9 +5,9 @@ const H=root.LH_HYBRID,B=root.LH_HYBRID_TRAINING;let host=null,editing=false,dra
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function connect(h){host=h;}
 function profile(){return H.validate(host.read().settings.hybridProfile||H.defaults(H.localDay(Date.now())));}
-function snapshot(){const s=host.read(),p=profile(),now=Date.now(),today=H.localDay(now),records=host.records(),events=H.facts(records,(s.activityLog||{sessions:[]}).sessions,now),days=H.plan(p,today,now,events);return {s,p,now,today,records,events,days,build:B.build(days[0],p,host.exercises,records,host.avail(),now,host.lifter(),root.LH)};}
+function snapshot(){const s=host.read(),p=profile(),now=Date.now(),today=H.localDay(now),records=host.records(),events=H.facts(records,(s.activityLog||{sessions:[]}).sessions,now),days=H.plan(p,today,now,events);if(root.LH_SAFETY.held(s))days.forEach(d=>{d.code='REST';d.reasons=['Safety hold active across modes. Review it in Settings; the hold does not expire at midnight.'];});return {s,p,now,today,records,events,days,build:B.build(days[0],p,host.exercises,records,host.avail(),now,host.lifter(),root.LH)};}
 function button(action,label,extra=''){return '<button data-hybrid="'+action+'" '+extra+'>'+esc(label)+'</button>';}
-function save(p){H.validate(p);const s=host.read();host.commit(Object.assign({},s,{settings:Object.assign({},s.settings,{hybridProfile:p})}));error='';}
+function save(p){H.validate(p);const s=host.read();let next=Object.assign({},s,{settings:Object.assign({},s.settings,{hybridProfile:p})});if(p.readiness==='PAIN'||root.LH_SAFETY.held(s))next=root.LH_SAFETY.update(next,{hold:true});host.commit(next);error='';}
 function view(){if(!host)return '';const x=snapshot(),p=x.p,first=x.days[0];let html=button('back','Back')+'<h2>Physique-first hybrid</h2><p>Separate program. Existing routines, split settings and history stay intact.</p>';
 if(error)html+='<div class="card" role="alert">'+esc(error)+'</div>';
 html+='<div class="card"><h3>'+ (p.enabled?'Hybrid mode enabled':'Hybrid mode off')+'</h3><p>3-4 selected days: two full-body anchors. 5-6 selected days: four upper/lower anchors. Remaining days are conditioning or easy work.</p>'+button('setup',editing?'Close setup':'Set up / change days')+'</div>';

@@ -1,44 +1,19 @@
-# Lift Hub: production website released
+# Lift Hub: reviewed safety candidate
 
-Snapshot: December 11, 2026. GitHub main is the source of truth for the web app.
-Read HANDOFF.md and docs/WEB_DEPLOYMENT_2026-12-11.json. Historical draft/conflict warnings no longer describe web PR #11.
+December 14, 2026. Read HANDOFF.md and docs/REVIEW_FIX_20261214.txt.
+Branch fix/reliable-saves-safety / draft PR #13. NOT deployed.
+Reviewed main 811b646a9f89c08ad6fa63c930077b20580f6b87 is reconciled into this branch; keep its nine program templates and exercise-order fixes.
+Runtime/test source 4dc32b4331aa95cc14edb97aed962aa06293dda9 passed run 49378304149:
+138 model checks + 66 legacy checks + 32 progression checks and six Chromium suites.
+Documentation/CI cleanup does not change that tested source. Physical iPhone/Safari is still unverified.
 
-## Verified production state
-PR #11 merged at bb426ee97345417432a103d32a91102d602a5b24.
-Website: https://dblkmagic9083-beep.github.io/lifthub/
-Visible Settings version: Lift Hub web 2.10. Offline cache: lifthub-2.10.1.
-Deployment run 48803409857 verified all 23 public runtime files against the approved source, then passed
-an isolated LIVE Chromium flow for version, hybrid setup, typed activity saving and offline reopening.
-Public bytes verified at 2026-12-11T14:33:26.103Z. Physical iPhone/Safari remains NOT TESTED.
-No Android application changes or APK publication occurred. Its signing issue is separate.
+This review repairs independent retry retention, atomic routine edits/discards, identity-bound retries and held-manual set copying/warm-up behavior. The previous safety/backups pass remains intact.
+State key lifthub.v1; backup format 4 accepts 1-4; candidate UI 2.11; cache lifthub-2.11.1.
+No production deployment, Android update, personal records, storage reset or new dependency was involved.
+Normal CI tests committed source with contents:read. Do not rerun historical code-generation scripts.
 
-## Release fixes and coverage
-Full model/progression/Chromium suites passed in run 48802941992 at c089b3a2a6e6939850573ff43d8507840f665cc1.
-The runtime and tests deployed are identical to that source. Main's newer exercise-order fix is retained.
-The real service-worker upgrade test starts from the former production main on the same /lifthub/ origin.
-It covers interrupted installation, in-progress lifting, checked-only completion, history/routine preservation,
-unrelated-cache preservation, server failures, raw activity drafts and offline reopening at mobile viewport size.
-Service worker waits naturally for old clients to close, caches one complete runtime and cleans only Lift Hub caches.
-app.js returns r.update() so its existing catch handles offline/503 update checks. Do not remove this return.
-No app data is cleared, and the normal storage key remains lifthub.v1.
-
-## Features and boundaries
-Typed manual activities, DEKA reference, resumable drafts/history, full backups, independent opt-in physique-first
-hybrid planning, readiness/overlap guidance, equipment-aware lifting and separate periodization are now on main/live.
-Existing routines and global targets stay separate. No automatic EMOM prescription, GPS/activity stopwatch,
-race-specific preparation/taper, nutrition or form checker. Event date is still countdown only.
-The old isolated RC1 assets were not overwritten. Do not import preview backups into production.
-
-## Continuation
-Use main for web changes; do not repeat the already completed conflict resolution or PR #11 merge.
-Finish/leave a workout safely before closing all Lift Hub windows and reopening to pick up a waiting update.
-Never tell the owner to clear browser storage. Android ZIP backups are not website backups.
-Keep implementation, automated verification, live deployment and physical-device verification distinct.
-Every new product feature belongs in both apps, even when their release dates differ. Next product work:
-follow-along conditioning with equipment-aware work/rest targets, typed results and resumable timing.
-
-## Non-negotiables
-Pounds; no guessed first loads without a complete profile; checked work only; excluded warmups.
-Preserve history, routine targets, explicit migrations and compatible backups. No resets/uninstalls as repairs.
-No unapproved dependencies, accounts or server. Keep private records/photos/signing diagnostics out of this public repo.
-Work GitHub-first and update the handoffs. Prior handoffs remain archived under docs/history.
+Preserve routines, IDs, targets/history, pounds, checked-only work, excluded warm-ups and optional estimates.
+A safety hold is a user-controlled safeguard, not medical clearance; factual manual logging remains available.
+Old timer units/analytics and the retained Glute template's carry note remain a known issue, not completed typed-activity integration. See HANDOFF for the other deferred audit items.
+Every shared behavior belongs in both apps. Keep private signing/device information out of this public repo.
+Do not merge/publish without release approval or claim device tests from Chromium checks. Never clear storage to force an update.
