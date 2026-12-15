@@ -179,7 +179,7 @@ Never tell the owner to clear browser storage to force an update.
 
 ## 7. Verified so far
 - Exercise names exist in `seed.js`.
-- On main at 811b646, the logic, progression, activities, activity-editor, hybrid and reconciliation suites ran without a reported failure.
+- On main at 811b646, the logic, progression, activities, activity-editor, hybrid and reconciliation suites passed. Reconciliation needs full git history; it fails in a shallow clone.
 - Not run: Chromium suites, live site, physical phone, Android.
 
 ## 8. Prompt for the next session
