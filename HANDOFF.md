@@ -1,3 +1,7 @@
+# Release verification follow-up
+
+Three CI suites failed on ad55681. Found stale hardcoded cache assertions in reconciliation and worker-upgrade tests; updated to candidate cache and added athlete layout regression. Job logs unavailable through connector; other failures may remain. No deployment until current checks pass.
+
 # Complete Athlete candidate
 
 First web implementation: opt-in fixed weekday layout, three lifting templates, conditioning logger links. Syntax and layout smoke check passed; full regression and cache assertions pending. Friday accelerations manual; DEKA/OCR station timers and IBEX not implemented. Android companion pending. No release.
