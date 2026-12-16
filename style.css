@@ -119,3 +119,6 @@ button.big { min-height:56px; font-size:18px; margin:6px 0; }
 /* Activity editor */
 [data-activity-select]{width:100%;min-height:44px;padding:10px;border-radius:10px;background:var(--card,#1b1b1f);color:inherit;font:inherit;border:1px solid currentColor}
 #activity-error{color:var(--bad)}
+
+/* Exercise search must override the list's explicit display rule. */
+#exList button[hidden] { display: none !important; }

@@ -1,3 +1,9 @@
+# Pending web repair and hybrid expansion (2026-12-16)
+
+Working branch: fix/web-search-backup-hybrid-next. Base: 277efc9c53fb4f4792feae67fe7ceb84e4f94edd. Not tested or deployed. Owner reports exercise search and Save Data broken. Search CSS explicitly displayed hidden buttons; candidate fixes visibility and expands matching. Backup share rejection was swallowed; candidate adds feedback and download fallback. Exact reported save control and physical Safari behavior still need reproduction. Run existing full suite, update cache assertions, add search and rejected-share browser regressions before release. Do not merge without owner approval.
+
+Next: extend existing typed activity/hybrid engine, not duplicate it. Follow-along conditioning with work/rest, typed time/distance/load/reps, station transitions, pause/resume, equipment substitutions, event benchmarks. DEKA STRONG-inspired no-run ten-station mode; verify official rules before claiming exact match. IBEX event identity/format needs owner confirmation. Hybrid week balances strength, explosive work, aerobic base, intervals and recovery. Preserve safety hold and backups; Android parity deferred. No live personal data in tests.
+
 # Lift Hub handoff: web 2.11 released
 
 December 15, 2026. The owner approved this release.
