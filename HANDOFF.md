@@ -1,3 +1,7 @@
+# Complete Athlete candidate
+
+First web implementation: opt-in fixed weekday layout, three lifting templates, conditioning logger links. Syntax and layout smoke check passed; full regression and cache assertions pending. Friday accelerations manual; DEKA/OCR station timers and IBEX not implemented. Android companion pending. No release.
+
 # Pending web repair and hybrid expansion (2026-12-16)
 
 Working branch: fix/web-search-backup-hybrid-next. Base: 277efc9c53fb4f4792feae67fe7ceb84e4f94edd. Not tested or deployed. Owner reports exercise search and Save Data broken. Search CSS explicitly displayed hidden buttons; candidate fixes visibility and expands matching. Backup share rejection was swallowed; candidate adds feedback and download fallback. Exact reported save control and physical Safari behavior still need reproduction. Run existing full suite, update cache assertions, add search and rejected-share browser regressions before release. Do not merge without owner approval.
