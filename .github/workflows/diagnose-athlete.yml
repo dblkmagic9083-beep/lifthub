@@ -1,0 +1,46 @@
+name: Athlete release diagnostics
+on:
+  push:
+    branches: [fix/web-search-backup-hybrid-next]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run suites independently
+        run: |
+          mkdir -p /tmp/athlete-results
+          failed=0
+          for f in test/activities.test.js test/activity-editor.test.js test/hybrid.test.js test/reconciliation.test.js test/safety.test.js test/logic.test.js test/progression.test.js test/activity-browser.cjs test/hybrid-browser.cjs test/legacy-upgrade-browser.cjs test/service-worker-upgrade-browser.cjs test/safety-browser.cjs test/review-regression-browser.cjs test/programs-browser.cjs; do
+            name=$(basename "$f")
+            if node "$f" > "/tmp/athlete-results/$name" 2>&1; then
+              echo "PASS $name" >> /tmp/athlete-results/summary
+            else
+              echo "FAIL $name" >> /tmp/athlete-results/summary
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - name: Report exact failures on PR
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs'), dir='/tmp/athlete-results';
+            const summary=fs.existsSync(dir+'/summary')?fs.readFileSync(dir+'/summary','utf8'):'No results';
+            let body='Diagnostics for '+context.sha+'\n\n'+summary;
+            for(const line of summary.split('\n').filter(x=>x.startsWith('FAIL '))){
+              const name=line.slice(5), log=fs.readFileSync(dir+'/'+name,'utf8');
+              const lines=log.split('\n');const errors=lines.flatMap((l,i)=>/not ok|AssertionError|Error:|FAIL/.test(l)?lines.slice(Math.max(0,i-1),i+18):[]);
+              body+='\n\n'+name+'\n'+(errors.join('\n')||log).slice(0,3500);
+            }
+            await github.rest.issues.createComment({...context.repo,issue_number:18,body:body.slice(0,25000)});
