@@ -1,0 +1,7 @@
+# Unified athletic programming engine
+
+Owner approved 2026-12-16. Extend existing hybrid policy, not separate generators. Original programming inspired by public IBEX track descriptions, not copied workouts. Research official event rules and peer-reviewed concurrent training, power and endurance evidence before final prescriptions.
+
+Tracks: Complete Athlete, Strength & Conditioning, Performance Aesthetics, Lift/Run, Pump & Sweat, DEKA preparation, HYROX preparation, OCR, Olympic Power, Tactical Endurance. Each track is declarative: training anchors, allowable days, session budget, movement intent, typed targets, block progression and recovery policy. Shared scheduling, equipment, safety, progression and logging services. Preserve existing profile defaults and backups. No inferred first loads; estimates opt-in. Unknown readiness is unknown. No automatic missed-session stacking.
+
+Implement shared JSON fixtures and equivalent Kotlin/JS policies. First milestone: Complete Athlete and Strength & Conditioning, then other tracks. Typed activity metrics for time, distance, load, reps and rounds; no conversion to lifting volume. Event-specific timers and scoring only after verified rules. Athletic benchmarks use actual comparable records; no invented capability scores. Preserve earned Hero progress. Test old backups, schedule, equipment, holds, retry, offline and migration. Android signing blocks release only. This is a design specification, not implemented features.

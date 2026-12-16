@@ -1,3 +1,7 @@
+# December 16 release checkpoint
+
+Diagnostic run for 073b553: 13 of 14 independent suites passed; legacy offline test opened obsolete cache. Updated assertion to current cache without removing preservation checks. Rerun required. Owner approved unified engine with multiple tracks; design spec in docs/UNIFIED-ATHLETE-ENGINE.md. No deployment claim until checks and Pages succeed. Android remains in scope.
+
 # Release verification follow-up
 
 Three CI suites failed on ad55681. Found stale hardcoded cache assertions in reconciliation and worker-upgrade tests; updated to candidate cache and added athlete layout regression. Job logs unavailable through connector; other failures may remain. No deployment until current checks pass.

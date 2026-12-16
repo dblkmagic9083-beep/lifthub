@@ -69,7 +69,7 @@ const checks = String.raw`
   assert.ok((await evaluate('document.querySelector("#view").textContent')).includes('Hybrid mode off'));
   await click('[data-hybrid="back"]'); await openActivities();
   assert.equal(await evaluate('!!document.querySelector("[data-activity=new][data-kind=ROW]")'), true);
-  const cacheFiles = await evaluate('caches.open("lifthub-2.11.2").then(c=>c.keys()).then(rs=>rs.map(r=>new URL(r.url).pathname))');
+  const cacheFiles = await evaluate('caches.open("lifthub-2.11.3-athlete-rc2").then(c=>c.keys()).then(rs=>rs.map(r=>new URL(r.url).pathname))');
   for (const file of ['hybrid.js','hybrid-training.js','hybrid-ui.js','activity-session.js','activity-ui.js']) {
     assert.ok(cacheFiles.some(p=>p.endsWith('/'+file)), file);
   }
