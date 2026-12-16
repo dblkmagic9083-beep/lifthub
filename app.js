@@ -1030,16 +1030,17 @@
 
   // ---------- backup ----------
   function exportBackup() {
-    var data = window.LH_ACTIVITY_SESSION.backup(window.LH_ACTIVITY_UI.snapshot(S));
+    var data; try { data = window.LH_ACTIVITY_SESSION.backup(window.LH_ACTIVITY_UI.snapshot(S)); } catch (e) { saveFailure(e, exportBackup); return; }
     var name = 'LiftHub-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     var file;
     try { file = new File([data], name, { type: 'application/json' }); } catch (e) { file = null; }
     function done() { S.lastBackup = Date.now(); if (!save()) return; render(); }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: name }).then(function () { done(); toast('Backup shared. Verify the saved file.'); }).catch(function () { });
-    } else {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name;
-      document.body.appendChild(a); a.click(); a.remove(); done(); toast('Backup download requested. Verify the file.');
+      navigator.share({ files: [file], title: name }).then(function () { done(); toast('Backup shared. Verify the saved file.'); }).catch(function (e) { if (e.name !== 'AbortError') { toast('Sharing failed. Trying file download.'); download(); } else toast('Backup cancelled.'); });
+    } else download();
+    function download() {
+      try { var a = document.createElement('a'); var url = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 30000); done(); toast('Backup download requested. Verify the file.'); } catch (e) { saveFailure(e, exportBackup); }
     }
   }
   function importBackup(file) {
@@ -1269,8 +1270,8 @@
   document.addEventListener('input', function (ev) {
     var el = ev.target;
     if (el.id === 'exSearch') {
-      var q = el.value.toLowerCase();
-      document.querySelectorAll('#exList button').forEach(function (b) { b.hidden = b.dataset.name.indexOf(q) < 0; });
+      var q = el.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      document.querySelectorAll('#exList button').forEach(function (b) { var e = BY[+b.dataset.v]; var hay = (b.textContent + ' ' + (e ? e.pattern + ' ' + e.secondary : '')).toLowerCase(); b.hidden = !q.every(function (term) { return hay.indexOf(term) >= 0; }); });
       return;
     }
     if (el.dataset.tr && timer) {
