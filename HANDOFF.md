@@ -1,3 +1,7 @@
+# Additional unified tracks candidate
+
+Base production commit 0ea556ef94378d2be44b22e22aafc7c081ff7770 passed safety, upgrade and Pages deployment. New Strength & Conditioning and Lift / Run modes reuse hybrid policy and lifting templates. Conditioning instructions link to activity logger; no automated intervals or individualized running targets yet. Syntax and layout smoke checks only; full CI pending. Android parity pending. Do not deploy without approval and passing checks.
+
 # December 16 release checkpoint
 
 Diagnostic run for 073b553: 13 of 14 independent suites passed; legacy offline test opened obsolete cache. Updated assertion to current cache without removing preservation checks. Rerun required. Owner approved unified engine with multiple tracks; design spec in docs/UNIFIED-ATHLETE-ENGINE.md. No deployment claim until checks and Pages succeed. Android remains in scope.

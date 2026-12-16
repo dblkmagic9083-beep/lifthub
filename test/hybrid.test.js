@@ -49,3 +49,5 @@ if(require('node:fs').existsSync(require('node:path').join(__dirname,'../logic.j
 }
 
 test('Complete Athlete fixed weekdays and legacy profile compatibility',()=>{const q={...p,mode:'ATHLETE',days:[1,2,3,4,5,6]};a.deepEqual(H.layout(q),{1:'ATH_A',2:'EASY',3:'ATH_B',4:'DEKA',5:'ATH_C',6:'OCR'});a.equal(H.plan(q,mon+6,now,[])[0].code,'REST');a.throws(()=>H.validate({...q,mode:'INVALID'}));const legacy={...p};delete legacy.mode;a.deepEqual(H.layout(legacy),H.layout(p));});
+
+test('additional tracks share the planner and retain rest day',()=>{for(const mode of ['STRENGTH_CONDITIONING','LIFT_RUN']){const q={...p,mode,days:[1,2,3,4,5,6]};a.equal(Object.values(H.layout(q)).filter(H.lifting).length,3);a.equal(H.plan(q,mon+6,now,[])[0].code,'REST');a.equal(H.plan({...q,checkinDay:mon,readiness:'PAIN'},mon,now,[])[0].code,'REST');}});
