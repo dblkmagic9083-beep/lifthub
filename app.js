@@ -628,7 +628,7 @@
     if (screen === 'programs') return viewPrograms();
     if (screen === 'routine' && rd) return viewRoutineEdit();
     var st = S.settings, sp = LH.SPLITS[st.split] || LH.SPLITS.AUTO;
-    var h = '<div class="card"><button class="wide" data-a="hybrid">Hybrid physique planner</button></div>' + '<div class="card"><button class="wide" data-a="activities">' + (S.activityDraft ? 'Resume activity / DEKA / Ruck' : 'Activities / DEKA / Ruck') + '</button></div>' + weeklyCard() + blockCard() + profileCard();
+    var h = '<div class="card"><button class="wide" data-a="hybrid">Training Programs</button></div>' + '<div class="card"><button class="wide" data-a="activities">' + (S.activityDraft ? 'Resume activity / DEKA / Ruck' : 'Activities / DEKA / Ruck') + '</button></div>' + weeklyCard() + blockCard() + profileCard();
     var rec = LH.recovery(records(), Date.now());
     h += '<div class="card"><h2>Today\'s plan</h2>' + goalSeg() +
       '<label class="f">Minutes: <b class="acc">' + st.minutes + '</b></label>' +
