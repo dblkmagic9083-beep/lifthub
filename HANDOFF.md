@@ -1,3 +1,7 @@
+# Training Programs navigation candidate
+
+Renames Today entry, adds four program cards with descriptions, example weekly layouts, active indicator and explicit configuration before saving. Syntax checked only; full browser regression pending. No deployment. Android parity remains pending.
+
 # Additional unified tracks candidate
 
 Base production commit 0ea556ef94378d2be44b22e22aafc7c081ff7770 passed safety, upgrade and Pages deployment. New Strength & Conditioning and Lift / Run modes reuse hybrid policy and lifting templates. Conditioning instructions link to activity logger; no automated intervals or individualized running targets yet. Syntax and layout smoke checks only; full CI pending. Android parity pending. Do not deploy without approval and passing checks.
