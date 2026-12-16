@@ -79,5 +79,5 @@ test('every HTML runtime script and stylesheet is present in the offline manifes
     assert.ok(fs.existsSync(path.join(ROOT, name)), name + ' missing on disk');
   }
   for (const name of context.FILES) if (name !== './') assert.ok(fs.existsSync(path.join(ROOT, name)), name);
-  assert.equal(context.VERSION, 'lifthub-2.11.3-athlete-rc2');
+  assert.equal(context.VERSION, 'lifthub-2.11.4-tracks-rc1');
 });
